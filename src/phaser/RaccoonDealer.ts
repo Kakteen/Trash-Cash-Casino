@@ -16,6 +16,7 @@ export class RaccoonDealer extends Phaser.GameObjects.Container {
   private idleTween: Phaser.Tweens.Tween | null = null;
   private tailTween: Phaser.Tweens.Tween | null = null;
   private hideBubbleTimer: Phaser.Time.TimerEvent | null = null;
+  private bubbleSide: 'top' | 'left' = 'top';
 
   constructor(scene: Phaser.Scene, x: number, y: number, scale = 1) {
     super(scene, x, y);
@@ -24,80 +25,109 @@ export class RaccoonDealer extends Phaser.GameObjects.Container {
     this.bodyGroup = scene.add.container(0, 0);
     this.add(this.bodyGroup);
 
-    // Striped tail behind body
+    // Bushy ringed tail behind body
     this.tail = scene.add.graphics();
     this.drawTail();
     this.tail.setPosition(-38, 36);
     this.bodyGroup.add(this.tail);
 
-    // Torso & Waistcoat
+    // Torso & Detailed Velvet Waistcoat + Gold Watch Chain
     const torso = scene.add.graphics();
-    // Fur body
     torso.fillStyle(0x64748b, 1);
     torso.lineStyle(4, INK, 1);
-    torso.fillRoundedRect(-42, 0, 84, 86, 26);
-    torso.strokeRoundedRect(-42, 0, 84, 86, 26);
-    // Crimson velvet dealer waistcoat
+    torso.fillRoundedRect(-44, 0, 88, 88, 26);
+    torso.strokeRoundedRect(-44, 0, 88, 88, 26);
+
+    // Velvet waistcoat with cel shading
     torso.fillStyle(0xbe123c, 1);
-    torso.fillRoundedRect(-36, 12, 72, 68, 18);
-    torso.strokeRoundedRect(-36, 12, 72, 68, 18);
-    // Crisp shirt collar & gold bowtie
+    torso.fillRoundedRect(-37, 12, 74, 68, 18);
+    torso.fillStyle(0x9f1239, 1);
+    torso.fillRect(0, 14, 34, 64);
+    torso.strokeRoundedRect(-37, 12, 74, 68, 18);
+
+    // Gold pocket-watch chain & buttons
+    torso.lineStyle(2.5, 0xfacc15, 1);
+    torso.beginPath();
+    torso.moveTo(-24, 52);
+    torso.lineTo(-10, 62);
+    torso.lineTo(4, 56);
+    torso.strokePath();
+    torso.fillStyle(0xfacc15, 1);
+    torso.lineStyle(2, INK, 1);
+    torso.fillCircle(0, 40, 3.5);
+    torso.strokeCircle(0, 40, 3.5);
+    torso.fillCircle(0, 56, 3.5);
+    torso.strokeCircle(0, 56, 3.5);
+
+    // Crisp shirt collar & shiny gold bowtie
     torso.fillStyle(0xf8fafc, 1);
+    torso.lineStyle(3.5, INK, 1);
     torso.fillTriangle(-16, 12, 16, 12, 0, 32);
     torso.strokeTriangle(-16, 12, 16, 12, 0, 32);
     torso.fillStyle(0xfacc15, 1);
-    torso.fillTriangle(0, 20, -14, 12, -14, 28);
-    torso.strokeTriangle(0, 20, -14, 12, -14, 28);
-    torso.fillTriangle(0, 20, 14, 12, 14, 28);
-    torso.strokeTriangle(0, 20, 14, 12, 14, 28);
-    torso.fillCircle(0, 20, 4.5);
-    torso.strokeCircle(0, 20, 4.5);
+    torso.fillTriangle(0, 20, -15, 12, -15, 28);
+    torso.strokeTriangle(0, 20, -15, 12, -15, 28);
+    torso.fillTriangle(0, 20, 15, 12, 15, 28);
+    torso.strokeTriangle(0, 20, 15, 12, 15, 28);
+    torso.fillCircle(0, 20, 5);
+    torso.strokeCircle(0, 20, 5);
     this.bodyGroup.add(torso);
 
-    // Head
+    // Head with cel shading, ears, tufts & emerald dealer visor
     const head = scene.add.graphics();
-    // Ears
     head.fillStyle(0x475569, 1);
     head.lineStyle(4, INK, 1);
-    head.fillTriangle(-44, -40, -34, -76, -12, -52);
-    head.strokeTriangle(-44, -40, -34, -76, -12, -52);
-    head.fillTriangle(44, -40, 34, -76, 12, -52);
-    head.strokeTriangle(44, -40, 34, -76, 12, -52);
-    // Inner ears
+    head.fillTriangle(-44, -40, -34, -78, -12, -52);
+    head.strokeTriangle(-44, -40, -34, -78, -12, -52);
+    head.fillTriangle(44, -40, 34, -78, 12, -52);
+    head.strokeTriangle(44, -40, 34, -78, 12, -52);
+
     head.fillStyle(0xfda4af, 1);
-    head.fillTriangle(-38, -44, -32, -66, -18, -51);
-    head.fillTriangle(38, -44, 32, -66, 18, -51);
-    // Cheeky round head
+    head.fillTriangle(-38, -44, -32, -67, -18, -51);
+    head.fillTriangle(38, -44, 32, -67, 18, -51);
+
     head.fillStyle(0x94a3b8, 1);
-    head.fillEllipse(0, -28, 96, 74);
-    head.strokeEllipse(0, -28, 96, 74);
-    // White cheeks
-    head.fillStyle(0xf1f5f9, 1);
-    head.fillEllipse(-22, -12, 34, 22);
-    head.fillEllipse(22, -12, 34, 22);
-    // Bandit eye mask
+    head.fillEllipse(0, -28, 98, 76);
+    head.strokeEllipse(0, -28, 98, 76);
+    // Soft highlight on forehead
+    head.fillStyle(0xcbd5e1, 0.55);
+    head.fillEllipse(-10, -48, 42, 16);
+
+    // White fluffy cheeks
+    head.fillStyle(0xf8fafc, 1);
+    head.fillEllipse(-24, -12, 36, 22);
+    head.fillEllipse(24, -12, 36, 22);
+
+    // Bandit mask
     head.fillStyle(0x1e293b, 1);
     head.lineStyle(3, INK, 1);
-    head.fillEllipse(-20, -30, 34, 24);
-    head.strokeEllipse(-20, -30, 34, 24);
-    head.fillEllipse(20, -30, 34, 24);
-    head.strokeEllipse(20, -30, 34, 24);
+    head.fillEllipse(-20, -30, 35, 25);
+    head.strokeEllipse(-20, -30, 35, 25);
+    head.fillEllipse(20, -30, 35, 25);
+    head.strokeEllipse(20, -30, 35, 25);
     head.fillRect(-14, -36, 28, 12);
+
     // Snout & shiny nose
     head.fillStyle(0xf8fafc, 1);
-    head.lineStyle(3, INK, 1);
-    head.fillEllipse(0, -14, 30, 20);
-    head.strokeEllipse(0, -14, 30, 20);
+    head.fillEllipse(0, -14, 31, 21);
+    head.strokeEllipse(0, -14, 31, 21);
     head.fillStyle(INK, 1);
     head.fillEllipse(0, -19, 13, 9);
-    // Little dealer cap/visor
+    head.fillStyle(0xffffff, 0.7);
+    head.fillCircle(-3, -21, 2);
+
+    // Dealer visor with golden bottle-cap pin
     head.fillStyle(0x15803d, 1);
     head.lineStyle(3.5, INK, 1);
-    head.fillRoundedRect(-26, -68, 52, 16, 7);
-    head.strokeRoundedRect(-26, -68, 52, 16, 7);
-    head.fillStyle(0x4ade80, 0.7);
-    head.fillRoundedRect(-30, -56, 60, 10, 5);
-    head.strokeRoundedRect(-30, -56, 60, 10, 5);
+    head.fillRoundedRect(-27, -69, 54, 16, 7);
+    head.strokeRoundedRect(-27, -69, 54, 16, 7);
+    head.fillStyle(0x4ade80, 0.78);
+    head.fillRoundedRect(-31, -57, 62, 10, 5);
+    head.strokeRoundedRect(-31, -57, 62, 10, 5);
+    head.fillStyle(0xfacc15, 1);
+    head.lineStyle(2, INK, 1);
+    head.fillCircle(0, -61, 5);
+    head.strokeCircle(0, -61, 5);
     this.bodyGroup.add(head);
 
     this.eyesGfx = scene.add.graphics();
@@ -105,13 +135,13 @@ export class RaccoonDealer extends Phaser.GameObjects.Container {
     this.bodyGroup.add(this.eyesGfx);
     this.bodyGroup.add(this.mouthGfx);
 
-    // Paws
+    // Paws holding a shiny bottle cap
     this.leftPaw = scene.add.graphics();
     this.leftPaw.fillStyle(0x334155, 1);
     this.leftPaw.lineStyle(3.5, INK, 1);
     this.leftPaw.fillCircle(0, 0, 13);
     this.leftPaw.strokeCircle(0, 0, 13);
-    this.leftPaw.setPosition(-44, 42);
+    this.leftPaw.setPosition(-45, 42);
     this.bodyGroup.add(this.leftPaw);
 
     this.rightPaw = scene.add.graphics();
@@ -119,11 +149,15 @@ export class RaccoonDealer extends Phaser.GameObjects.Container {
     this.rightPaw.lineStyle(3.5, INK, 1);
     this.rightPaw.fillCircle(0, 0, 13);
     this.rightPaw.strokeCircle(0, 0, 13);
-    this.rightPaw.setPosition(44, 42);
+    this.rightPaw.fillStyle(0xf59e0b, 1);
+    this.rightPaw.lineStyle(2, INK, 1);
+    this.rightPaw.fillCircle(4, -8, 7);
+    this.rightPaw.strokeCircle(4, -8, 7);
+    this.rightPaw.setPosition(45, 42);
     this.bodyGroup.add(this.rightPaw);
 
     // Speech bubble
-    this.bubbleContainer = scene.add.container(0, -118);
+    this.bubbleContainer = scene.add.container(0, -120);
     this.bubbleBg = scene.add.graphics();
     this.bubbleText = scene.add
       .text(0, 0, '', {
@@ -149,11 +183,12 @@ export class RaccoonDealer extends Phaser.GameObjects.Container {
     g.clear();
     g.fillStyle(0x64748b, 1);
     g.lineStyle(4, INK, 1);
-    g.fillEllipse(-18, -14, 54, 24);
-    g.strokeEllipse(-18, -14, 54, 24);
+    g.fillEllipse(-20, -14, 58, 26);
+    g.strokeEllipse(-20, -14, 58, 26);
     g.fillStyle(0x1e293b, 1);
-    g.fillRect(-34, -22, 9, 16);
-    g.fillRect(-16, -23, 9, 18);
+    g.fillRect(-38, -22, 9, 16);
+    g.fillRect(-18, -24, 9, 19);
+    g.fillRect(-1, -21, 7, 14);
   }
 
   private drawExpression(mood: DealerMood): void {
@@ -161,7 +196,6 @@ export class RaccoonDealer extends Phaser.GameObjects.Container {
     this.mouthGfx.clear();
 
     if (mood === 'win' || mood === 'jackpot' || mood === 'frenzy') {
-      // Big golden star-struck / happy eyes
       this.eyesGfx.fillStyle(0xfef08a, 1);
       this.eyesGfx.lineStyle(2.5, INK, 1);
       this.eyesGfx.fillCircle(-20, -30, 8.5);
@@ -173,7 +207,6 @@ export class RaccoonDealer extends Phaser.GameObjects.Container {
       this.eyesGfx.fillCircle(-19, -30, 4);
       this.eyesGfx.fillCircle(21, -30, 4);
 
-      // Big grin
       this.mouthGfx.fillStyle(0xf43f5e, 1);
       this.mouthGfx.lineStyle(2.5, INK, 1);
       this.mouthGfx.beginPath();
@@ -182,20 +215,17 @@ export class RaccoonDealer extends Phaser.GameObjects.Container {
       this.mouthGfx.fillPath();
       this.mouthGfx.strokePath();
     } else if (mood === 'loss') {
-      // Sympathetic wince eyes
       this.eyesGfx.lineStyle(3, 0xf8fafc, 1);
       this.eyesGfx.lineBetween(-26, -34, -14, -28);
       this.eyesGfx.lineBetween(-26, -26, -14, -32);
       this.eyesGfx.lineBetween(26, -34, 14, -28);
       this.eyesGfx.lineBetween(26, -26, 14, -32);
 
-      // Little squiggly frown
       this.mouthGfx.lineStyle(2.5, INK, 1);
       this.mouthGfx.beginPath();
       this.mouthGfx.arc(0, -3, 7, Math.PI + 0.3, -0.3, false);
       this.mouthGfx.strokePath();
     } else {
-      // Bright mischievous eyes
       this.eyesGfx.fillStyle(0xf8fafc, 1);
       this.eyesGfx.fillCircle(-20, -30, 7.5);
       this.eyesGfx.fillCircle(20, -30, 7.5);
@@ -206,7 +236,6 @@ export class RaccoonDealer extends Phaser.GameObjects.Container {
       this.eyesGfx.fillCircle(-16, -32, 1.8);
       this.eyesGfx.fillCircle(24, -32, 1.8);
 
-      // Smirk
       this.mouthGfx.lineStyle(2.5, INK, 1);
       this.mouthGfx.beginPath();
       this.mouthGfx.arc(0, -10, 7, 0.2, Math.PI - 0.2, false);
@@ -239,7 +268,6 @@ export class RaccoonDealer extends Phaser.GameObjects.Container {
   public setMood(mood: DealerMood, line?: string): void {
     this.drawExpression(mood);
 
-    // Squash-and-stretch reaction
     this.scene.tweens.killTweensOf(this.bodyGroup);
     if (this.idleTween) {
       this.idleTween.stop();
@@ -272,7 +300,6 @@ export class RaccoonDealer extends Phaser.GameObjects.Container {
       },
     });
 
-    // Paw wave
     this.scene.tweens.add({
       targets: [this.leftPaw, this.rightPaw],
       y: mood === 'loss' ? 50 : 22,
@@ -286,14 +313,12 @@ export class RaccoonDealer extends Phaser.GameObjects.Container {
     }
   }
 
-  private bubbleSide: 'top' | 'left' = 'top';
-
   public setBubbleSide(side: 'top' | 'left'): void {
     this.bubbleSide = side;
     if (side === 'left') {
       this.bubbleContainer.setPosition(-158, -28);
     } else {
-      this.bubbleContainer.setPosition(0, -118);
+      this.bubbleContainer.setPosition(0, -120);
     }
   }
 

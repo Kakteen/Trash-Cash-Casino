@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import type Phaser from 'phaser';
 import { soundEngine } from './audio/soundEngine';
+import { AllInOverlay } from './components/AllInOverlay';
 import { TitleEmblemSVG } from './components/CartoonIcons';
 import { LobbyOverlay } from './components/LobbyOverlay';
 import { RulesOddsModal } from './components/RulesOddsModal';
@@ -9,12 +9,22 @@ import { StatsModal } from './components/StatsModal';
 import { TopHudBar } from './components/TopHudBar';
 import { casinoStore, type ToastNotification } from './game/store';
 import type { PlayerProgressState } from './game/types';
+import { ClawMachineGame } from './games/ClawMachineGame';
+import { CoinFlipGame } from './games/CoinFlipGame';
+import { MinesGame } from './games/MinesGame';
+import { PigeonCrashGame } from './games/PigeonCrashGame';
+import { PlinkoGame } from './games/PlinkoGame';
+import { RouletteGame } from './games/RouletteGame';
 import { slotBridge } from './games/slotBridge';
-import { createPhaserGame } from './phaser/createPhaserGame';
+import { SlotPalaceGame } from './games/SlotPalaceGame';
+import { SnailRaceGame } from './games/SnailRaceGame';
+import { VideoPokerGame } from './games/VideoPokerGame';
+import { WheelFortuneGame } from './games/WheelFortuneGame';
+import { createPhaserGame, type PhaserHandle } from './phaser/createPhaserGame';
 
 export default function App() {
   const phaserMountRef = useRef<HTMLDivElement | null>(null);
-  const phaserGameRef = useRef<Phaser.Game | null>(null);
+  const phaserHandleRef = useRef<PhaserHandle | null>(null);
 
   const [state, setState] = useState<PlayerProgressState>(() => casinoStore.getState());
   const [statsOpen, setStatsOpen] = useState(false);
@@ -24,14 +34,14 @@ export default function App() {
   // Mount Phaser canvas once
   useEffect(() => {
     const el = phaserMountRef.current;
-    if (!el || phaserGameRef.current) return;
+    if (!el || phaserHandleRef.current) return;
 
-    const game = createPhaserGame(el);
-    phaserGameRef.current = game;
+    const handle = createPhaserGame(el);
+    phaserHandleRef.current = handle;
 
     return () => {
-      game.destroy(true);
-      phaserGameRef.current = null;
+      handle.destroy();
+      phaserHandleRef.current = null;
     };
   }, []);
 
@@ -162,6 +172,16 @@ export default function App() {
                 onOpenRules={() => setRulesOpen(true)}
               />
             )}
+            {state.activeScreen === 'coin-flip' && <CoinFlipGame state={state} />}
+            {state.activeScreen === 'mines' && <MinesGame state={state} />}
+            {state.activeScreen === 'plinko' && <PlinkoGame state={state} />}
+            {state.activeScreen === 'wheel-fortune' && <WheelFortuneGame state={state} />}
+            {state.activeScreen === 'crash' && <PigeonCrashGame state={state} />}
+            {state.activeScreen === 'video-poker' && <VideoPokerGame state={state} />}
+            {state.activeScreen === 'snail-race' && <SnailRaceGame state={state} />}
+            {state.activeScreen === 'roulette' && <RouletteGame state={state} />}
+            {state.activeScreen === 'slot-palace' && <SlotPalaceGame state={state} />}
+            {state.activeScreen === 'claw-machine' && <ClawMachineGame state={state} />}
           </>
         )}
       </div>
@@ -189,6 +209,9 @@ export default function App() {
           ))}
         </div>
       )}
+
+      {/* Special All-In Dramatic Overlay */}
+      <AllInOverlay />
 
       {/* Accessible Modals */}
       <StatsModal open={statsOpen} state={state} onClose={() => setStatsOpen(false)} />

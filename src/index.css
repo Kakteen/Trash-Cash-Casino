@@ -87,8 +87,39 @@
   border: 2px solid #140f1d;
 }
 
+@keyframes allin-slam {
+  0% {
+    opacity: 0;
+    transform: scale(2.1) rotate(-8deg);
+  }
+  18% {
+    opacity: 1;
+    transform: scale(0.92) rotate(3deg);
+  }
+  28% {
+    opacity: 1;
+    transform: scale(1.06) rotate(-2deg);
+  }
+  40%,
+  78% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.86) translateY(-18px);
+  }
+}
+
+.allin-stamp-anim {
+  animation: allin-slam 1.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .cartoon-btn {
     transition: none;
+  }
+  .allin-stamp-anim {
+    animation: none;
   }
 }

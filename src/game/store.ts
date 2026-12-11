@@ -1,4 +1,5 @@
 import {
+  ZERO_CAP_BAILOUT,
   claimDailyBonus,
   createDefaultState,
   getActiveMultiplier,
@@ -22,13 +23,16 @@ export interface ToastNotification {
 type Listener = (state: PlayerProgressState) => void;
 type ToastListener = (toast: ToastNotification) => void;
 type DealerListener = (mood: DealerMood, line: string) => void;
+type AllInListener = (amount: number) => void;
 
 class CasinoStore {
   private state: PlayerProgressState;
   private listeners = new Set<Listener>();
   private toastListeners = new Set<ToastListener>();
   private dealerListeners = new Set<DealerListener>();
+  private allInListeners = new Set<AllInListener>();
   private toastCounter = 0;
+  private lastAllInAt = 0;
 
   constructor() {
     this.state = this.loadInitialState();
@@ -130,28 +134,65 @@ class CasinoStore {
     };
   }
 
+  public subscribeAllIn(listener: AllInListener): () => void {
+    this.allInListeners.add(listener);
+    return () => {
+      this.allInListeners.delete(listener);
+    };
+  }
+
+  public triggerAllIn(amount: number): void {
+    if (amount <= 0) return;
+    this.lastAllInAt = Date.now();
+    soundEngine.playAllIn();
+    this.setDealerMood(
+      'jackpot',
+      `ALL IN FOR ${amount.toLocaleString()} CAPS!! LET’S RIDE!!`,
+    );
+    for (const listener of this.allInListeners) {
+      listener(amount);
+    }
+  }
+
   public navigate(screen: string): void {
     soundEngine.unlock();
+    const needsBailout = screen !== 'title' && this.state.caps <= 0;
     this.state = {
       ...this.state,
+      caps: needsBailout ? ZERO_CAP_BAILOUT : this.state.caps,
       activeScreen: screen,
     };
     this.notify();
+    if (needsBailout) {
+      this.emitToast(
+        'Dumpster Dive Bailout!',
+        `Benny spotted your empty pockets and tossed +${ZERO_CAP_BAILOUT} Caps!`,
+        'amber',
+      );
+    }
   }
 
   public placeBet(amount: number): boolean {
     const wager = Math.round(amount);
     if (wager <= 0 || this.state.caps < wager) return false;
+    const wasAllIn = wager === this.state.caps;
     soundEngine.unlock();
     this.state = {
       ...this.state,
       caps: this.state.caps - wager,
     };
     this.notify();
+    if (wasAllIn && Date.now() - this.lastAllInAt > 3500) {
+      this.triggerAllIn(wager);
+    }
     return true;
   }
 
-  public completeRound(wager: number, payout: number): {
+  public completeRound(
+    wager: number,
+    payout: number,
+    options?: { progressiveWon?: boolean; deferBailout?: boolean },
+  ): {
     leveledUp: boolean;
     frenzyJustTriggered: boolean;
     bailoutTriggered: boolean;
@@ -159,7 +200,13 @@ class CasinoStore {
   } {
     const nowMs = Date.now();
     const prevTier = getCasinoTierForLevel(this.state.level);
-    const result = recordRoundOutcome(this.state, { wager, payout, nowMs });
+    const result = recordRoundOutcome(this.state, {
+      wager,
+      payout,
+      nowMs,
+      progressiveWon: options?.progressiveWon,
+      deferBailout: options?.deferBailout,
+    });
 
     // If Frenzy expired, reset meter to 0 when no longer active
     let finalState = result.nextState;

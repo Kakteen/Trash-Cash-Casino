@@ -108,7 +108,7 @@ export function StatsModal({ open, state, onClose }: StatsModalProps) {
               { label: 'Total Wagered', value: `${stats.totalWagered.toLocaleString()}` },
               { label: 'Total Won', value: `${stats.totalWon.toLocaleString()}` },
               { label: 'Win Streak', value: `${stats.currentStreak} (Best ${stats.bestStreak})` },
-              { label: 'Frenzy Hits', value: `${stats.frenzyTriggers}` },
+              { label: 'Jackpot Pool', value: `${state.progressiveJackpot.toLocaleString()} Caps` },
             ].map((item) => (
               <div key={item.label} className="cartoon-card rounded-2xl p-3">
                 <div className="text-[11px] font-bold text-slate-400">{item.label}</div>

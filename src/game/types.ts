@@ -50,6 +50,7 @@ export interface PlayerProgressState {
   caps: number;
   xp: number;
   level: number;
+  progressiveJackpot: number;
   frenzyMeter: number; // 0 to 100
   frenzyEndsAt: number; // epoch ms, 0 if inactive
   lastDailyBonusAt: number; // epoch ms, 0 if never claimed

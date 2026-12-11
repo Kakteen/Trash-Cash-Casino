@@ -7,20 +7,27 @@ import {
   STARTING_CAPS,
   ZERO_CAP_BAILOUT,
   claimDailyBonus,
+  computeAllInBet,
   createDefaultState,
   getActiveMultiplier,
   getCasinoTierForLevel,
+  isAllInWager,
   recordRoundOutcome,
   sanitizeLoadedState,
   xpRequiredForLevel,
 } from './progression';
 
-test('catalog defines all 20 casino games with valid unlock levels', () => {
-  assert.equal(GAME_CATALOG.length, 20);
+test('catalog defines at least 20 casino games with valid unlock levels and 11 playable games', () => {
+  assert.ok(GAME_CATALOG.length >= 20);
+  const implemented = GAME_CATALOG.filter((g) => g.implemented);
+  assert.equal(implemented.length, 11);
   const dumpsterSlot = GAME_CATALOG.find((g) => g.id === 'slot-dumpster');
   assert.ok(dumpsterSlot);
   assert.equal(dumpsterSlot.unlockLevel, 1);
-  assert.equal(dumpsterSlot.implemented, true);
+  const palaceSlot = GAME_CATALOG.find((g) => g.id === 'slot-palace');
+  assert.ok(palaceSlot);
+  assert.equal(palaceSlot.implemented, true);
+  assert.equal(palaceSlot.unlockLevel, 10);
 });
 
 test('progression levels up and upgrades casino tiers', () => {
@@ -89,4 +96,13 @@ test('sanitizeLoadedState safely handles corrupt data and 0 caps', () => {
   const clean = sanitizeLoadedState({ caps: 0, level: 'bad', stats: null });
   assert.equal(clean.caps, ZERO_CAP_BAILOUT);
   assert.equal(clean.level, 1);
+});
+
+test('all-in helpers compute full stack bet cleanly for any cap count', () => {
+  assert.equal(computeAllInBet(537), 537);
+  assert.equal(computeAllInBet(0), 0);
+  assert.equal(computeAllInBet(-12), 0);
+  assert.equal(isAllInWager(537, 537), true);
+  assert.equal(isAllInWager(100, 537), false);
+  assert.equal(isAllInWager(0, 0), false);
 });

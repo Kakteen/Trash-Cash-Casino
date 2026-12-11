@@ -26,7 +26,7 @@ export function RulesOddsModal({ open, onClose }: RulesOddsModalProps) {
         <div className="px-5 py-4 border-b-2 border-[#140F1D] flex items-center justify-between gap-4">
           <div>
             <h2 id="rules-modal-title" className="font-display text-2xl font-bold text-amber-300">
-              Dumpster Jackpot · Rules &amp; Fair Odds
+              Dumpster Jackpot · Rules &amp; Alley Odds
             </h2>
             <p className="text-xs sm:text-sm text-slate-300">
               5 Active Paylines · Theoretical Return to Player (RTP):{' '}

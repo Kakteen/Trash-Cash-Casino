@@ -50,6 +50,7 @@ export class SlotDumpsterScene extends Phaser.Scene {
   private reelsStoppedCount = 0;
   private currentResult: SlotSpinResult | null = null;
   private unsubscribeStore: (() => void) | null = null;
+  private unsubscribeAllIn: (() => void) | null = null;
   private winTween: Phaser.Tweens.Tween | null = null;
 
   constructor() {
@@ -107,7 +108,7 @@ export class SlotDumpsterScene extends Phaser.Scene {
     this.cabinetRoot.add(this.marqueeText);
 
     this.frenzyBadgeText = this.add
-      .text(0, -182, '5 PAYLINES · FAIR ODDS', {
+      .text(0, -182, '5 PAYLINES · ALLEY ODDS', {
         fontFamily: '"Plus Jakarta Sans", sans-serif',
         fontSize: '12px',
         fontStyle: 'bold',
@@ -183,18 +184,35 @@ export class SlotDumpsterScene extends Phaser.Scene {
       } else {
         const activeFrenzy = isFrenzyActive(next, Date.now());
         this.frenzyBadgeText.setText(
-          activeFrenzy ? 'TRASH FRENZY ACTIVE · 2X PAYOUTS!' : '5 PAYLINES · FAIR ODDS',
+          activeFrenzy ? 'TRASH FRENZY ACTIVE · 2X PAYOUTS!' : '5 PAYLINES · ALLEY ODDS',
         );
         this.frenzyBadgeText.setColor(activeFrenzy ? '#F472B6' : '#4ADE80');
       }
     });
 
+    this.unsubscribeAllIn = casinoStore.subscribeAllIn((amount) => {
+      if (this.scene.isActive()) {
+        this.cameras.main.shake(260, 0.01);
+        this.capEmitter.explode(36);
+        this.sparkEmitter.explode(24, this.cabinetRoot.x, this.cabinetRoot.y);
+        this.dealer.setMood('jackpot', `ALL IN FOR ${amount.toLocaleString()} CAPS!!`);
+      }
+    });
+
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      if (this.isSpinning && this.currentResult) {
+        const pendingWager = slotBridge.getSnapshot().bet;
+        casinoStore.completeRound(pendingWager, this.currentResult.totalPayout);
+        this.currentResult = null;
+        this.isSpinning = false;
+      }
       this.scale.off('resize', this.handleResize, this);
       slotBridge.registerSpinHandler(null);
       slotBridge.setSpinning(false);
       this.unsubscribeStore?.();
+      this.unsubscribeAllIn?.();
       this.unsubscribeStore = null;
+      this.unsubscribeAllIn = null;
       this.reels = [];
     });
   }
@@ -203,38 +221,78 @@ export class SlotDumpsterScene extends Phaser.Scene {
     const g = this.cabinetBg;
     g.clear();
 
-    // Outer cartoon dumpster-slot chassis
-    g.fillStyle(0x15803d, 1);
+    // 3D beveled drop shadow & cabinet depth rim
+    g.fillStyle(0x0b3b1e, 1);
     g.lineStyle(5, INK, 1);
-    g.fillRoundedRect(-194, -244, 388, 444, 24);
-    g.strokeRoundedRect(-194, -244, 388, 444, 24);
+    g.fillRoundedRect(-190, -238, 400, 452, 26);
+    g.strokeRoundedRect(-190, -238, 400, 452, 26);
 
-    // Top marquee box
+    // Outer cartoon dumpster-slot chassis
+    g.fillStyle(0x16a34a, 1);
+    g.lineStyle(5, INK, 1);
+    g.fillRoundedRect(-196, -246, 392, 446, 24);
+    g.fillStyle(0x15803d, 1);
+    g.fillRoundedRect(-188, -238, 376, 430, 20);
+    g.strokeRoundedRect(-196, -246, 392, 446, 24);
+
+    // Top marquee box with neon trim
     g.fillStyle(0x311042, 1);
     g.fillRoundedRect(-176, -234, 352, 68, 16);
+    g.lineStyle(3, 0xfacc15, 0.9);
+    g.strokeRoundedRect(-170, -228, 340, 56, 12);
+    g.lineStyle(4, INK, 1);
     g.strokeRoundedRect(-176, -234, 352, 68, 16);
 
+    // Marquee bulbs
+    const bulbPositions: Array<[number, number]> = [];
+    for (let x = -156; x <= 156; x += 26) {
+      bulbPositions.push([x, -230]);
+      bulbPositions.push([x, -170]);
+    }
+    bulbPositions.forEach(([bx, by], idx) => {
+      g.fillStyle(idx % 2 === 0 ? 0xfef08a : 0xf472b6, 1);
+      g.lineStyle(2, INK, 1);
+      g.fillCircle(bx, by, 4);
+      g.strokeCircle(bx, by, 4);
+    });
+
     // Inner dark reel bay
-    g.fillStyle(0x0f0b18, 1);
+    g.fillStyle(0x0d0917, 1);
+    g.lineStyle(5, INK, 1);
     g.fillRoundedRect(-176, -158, 352, 336, 16);
     g.strokeRoundedRect(-176, -158, 352, 336, 16);
 
-    // 3 individual reel column wells
+    // 3 individual reel column wells with glossy highlight
     const totalW = REEL_COLS * CELL_SIZE + (REEL_COLS - 1) * REEL_GAP;
     const startX = -totalW / 2;
     for (let c = 0; c < REEL_COLS; c++) {
       const rx = startX + c * (CELL_SIZE + REEL_GAP);
-      g.fillStyle(0x1c152c, 1);
-      g.lineStyle(3, 0x3b2c54, 1);
+      g.fillStyle(0x1e1633, 1);
+      g.lineStyle(3, 0x4c3a6e, 1);
       g.fillRoundedRect(rx, -148, CELL_SIZE, 316, 12);
       g.strokeRoundedRect(rx, -148, CELL_SIZE, 316, 12);
+      g.fillStyle(0xffffff, 0.04);
+      g.fillRoundedRect(rx + 4, -144, CELL_SIZE - 8, 42, 8);
+    }
+
+    // Metallic corner rivets
+    for (const [rx, ry] of [
+      [-182, -152],
+      [182, -152],
+      [-182, 184],
+      [182, 184],
+    ]) {
+      g.fillStyle(0xcbd5e1, 1);
+      g.lineStyle(2.5, INK, 1);
+      g.fillCircle(rx, ry, 5);
+      g.strokeCircle(rx, ry, 5);
     }
 
     // Lever mount socket
-    g.fillStyle(0x475569, 1);
+    g.fillStyle(0x64748b, 1);
     g.lineStyle(4, INK, 1);
-    g.fillRoundedRect(190, 0, 34, 52, 10);
-    g.strokeRoundedRect(190, 0, 34, 52, 10);
+    g.fillRoundedRect(190, 0, 36, 54, 10);
+    g.strokeRoundedRect(190, 0, 36, 54, 10);
   }
 
   private buildReels(): void {

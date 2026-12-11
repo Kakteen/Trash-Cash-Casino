@@ -12,6 +12,7 @@ export class LobbyScene extends Phaser.Scene {
   private capEmitter!: Phaser.GameObjects.Particles.ParticleEmitter;
   private unsubscribeStore: (() => void) | null = null;
   private unsubscribeDealer: (() => void) | null = null;
+  private unsubscribeAllIn: (() => void) | null = null;
 
   constructor() {
     super('LobbyScene');
@@ -70,12 +71,21 @@ export class LobbyScene extends Phaser.Scene {
       }
     });
 
+    this.unsubscribeAllIn = casinoStore.subscribeAllIn(() => {
+      if (this.scene.isActive()) {
+        this.cameras.main.shake(260, 0.009);
+        this.capEmitter.explode(36);
+      }
+    });
+
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.scale.off('resize', this.handleResize, this);
       this.unsubscribeStore?.();
       this.unsubscribeDealer?.();
+      this.unsubscribeAllIn?.();
       this.unsubscribeStore = null;
       this.unsubscribeDealer = null;
+      this.unsubscribeAllIn = null;
     });
   }
 

@@ -292,6 +292,19 @@ class SoundEngine {
   public playHoofBeat(): void {
     this.tone(130, 0.05, 'triangle', 0.18, 0, 75);
   }
+
+  public playAllIn(): void {
+    this.unlock();
+    // Low punch + rising brass power chord + cap scatter
+    this.tone(110, 0.28, 'sawtooth', 0.26, 0, 164.81);
+    const notes = [261.63, 329.63, 392.0, 523.25, 659.25];
+    notes.forEach((f, idx) => {
+      this.tone(f, 0.22, 'triangle', 0.2, 0.04 + idx * 0.045);
+    });
+    for (let i = 0; i < 4; i++) {
+      window.setTimeout(() => this.playCapClink(), 80 + i * 70);
+    }
+  }
 }
 
 export const soundEngine = new SoundEngine();
