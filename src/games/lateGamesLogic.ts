@@ -484,7 +484,7 @@ export const SNAIL_RACE_ODDS: GameOddsSummary = {
 };
 
 // ============================================================================
-// 8. HUBCAP ROULETTE (Magnet-Rigged 0 House Pocket)
+// 8. HUBCAP ROULETTE
 // ============================================================================
 export const ROULETTE_WHEEL_ORDER = [
   0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14,
@@ -547,12 +547,7 @@ export function spinRouletteWheel(rng: () => number = Math.random): {
   color: RouletteColor;
 } {
   const u = Math.min(0.999999, Math.max(0, rng()));
-  // 60% alley magnet under Green 0 sweeps every board bet!
-  if (u < 0.6) {
-    return { pocketIndex: 0, number: 0, color: 'green' };
-  }
-  const nonZeroNorm = (u - 0.6) / 0.4;
-  const pocketIndex = 1 + Math.min(35, Math.floor(nonZeroNorm * 36));
+  const pocketIndex = Math.floor(u * ROULETTE_WHEEL_ORDER.length);
   const number = ROULETTE_WHEEL_ORDER[pocketIndex];
   return { pocketIndex, number, color: getRouletteColor(number) };
 }
@@ -575,17 +570,17 @@ export function evaluateRouletteBet(
 
 export const ROULETTE_ODDS: GameOddsSummary = {
   title: 'Hubcap Roulette',
-  rtpLabel: '40.00% Magnet-Rigged RTP',
+  rtpLabel: '97.30% RTP',
   rules: [
-    '37-pocket chrome hubcap wheel (numbers 0–36) with a magnet under Green 0.',
-    'Green 0 hits 60% of spins and sweeps the table; numbers 1–36 share the remaining 40%.',
+    '37-pocket chrome hubcap wheel (numbers 0–36) with one green pocket.',
+    'Each pocket has an equal chance of landing.',
     'Pick Red/Black, Even/Odd, Halves (2x), Dozens (3x), or Straight 7 / 13 / 21 (36x).',
   ],
   payoutRows: [
-    { label: 'Green 0 (House Magnet)', odds: '60.00%', payout: 'House Sweeps' },
-    { label: 'Red / Black / Even / Odd / Halves', odds: '20.00%', payout: '2x' },
-    { label: 'Dozens (1–12, 13–24, 25–36)', odds: '13.33%', payout: '3x' },
-    { label: 'Straight (Lucky 7, Alley 13, Lucky 21)', odds: '1.11%', payout: '36x' },
+    { label: 'Green 0', odds: '2.70%', payout: 'House wins' },
+    { label: 'Red / Black / Even / Odd / Halves', odds: '48.65%', payout: '2x' },
+    { label: 'Dozens (1–12, 13–24, 25–36)', odds: '32.43%', payout: '3x' },
+    { label: 'Straight (Lucky 7, Alley 13, Lucky 21)', odds: '2.70%', payout: '36x' },
   ],
 };
 

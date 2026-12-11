@@ -146,15 +146,19 @@ test('snail race computes ~40% alley win RTP and evaluates win/place bets', () =
   assert.ok(placeRes.payout >= 12);
 });
 
-test('hubcap roulette uses 60% zero magnet and pays 2x/3x/36x on hits', () => {
+test('hubcap roulette selects every pocket evenly and pays 2x/3x/36x on hits', () => {
   assert.equal(ROULETTE_WHEEL_ORDER.length, 37);
   assert.equal(getRouletteColor(0), 'green');
   assert.equal(getRouletteColor(7), 'red');
   assert.equal(getRouletteColor(2), 'black');
 
+  for (let pocketIndex = 0; pocketIndex < ROULETTE_WHEEL_ORDER.length; pocketIndex++) {
+    const result = spinRouletteWheel(() => (pocketIndex + 0.5) / ROULETTE_WHEEL_ORDER.length);
+    assert.equal(result.pocketIndex, pocketIndex);
+    assert.equal(result.number, ROULETTE_WHEEL_ORDER[pocketIndex]);
+  }
   assert.equal(spinRouletteWheel(() => 0).number, 0);
-  assert.equal(spinRouletteWheel(() => 0.55).number, 0);
-  assert.notEqual(spinRouletteWheel(() => 0.75).number, 0);
+  assert.equal(spinRouletteWheel(() => 1).number, ROULETTE_WHEEL_ORDER[36]);
   assert.equal(evaluateRouletteBet('red', 0, 10).won, false);
   assert.equal(evaluateRouletteBet('lucky21', 21, 10).payout, 360);
   assert.equal(evaluateRouletteBet('red', 7, 10, 2).payout, 40);

@@ -130,7 +130,7 @@ export const GAME_CATALOG: readonly GameDefinition[] = [
     title: 'Hubcap Roulette',
     category: 'table',
     unlockLevel: 9,
-    tagline: 'Spin the magnet-rigged chrome hubcap wheel for 2x–36x bets',
+    tagline: 'Spin the chrome hubcap wheel for fair 2x–36x roulette bets',
     implemented: true,
     iconKey: 'roulette',
   },

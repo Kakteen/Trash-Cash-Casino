@@ -228,7 +228,7 @@ export function RouletteGame({ state }: { state: PlayerProgressState }) {
   return (
     <GameShell
       title="Hubcap Roulette"
-      subtitle="Magnet-rigged 37-pocket hubcap wheel (40.0% Alley RTP)"
+      subtitle="Fair 37-pocket hubcap wheel (97.3% RTP)"
       state={state}
       odds={ROULETTE_ODDS}
       bet={bet}
