@@ -252,7 +252,7 @@ class CasinoStore {
     if (result.bailoutTriggered) {
       this.emitToast(
         'Dumpster Dive Bailout!',
-        'Out of Bottle Caps? Benny tossed you +100 free Caps!',
+        `Out of Bottle Caps? Benny tossed you +${ZERO_CAP_BAILOUT} free Caps!`,
         'amber',
       );
     }

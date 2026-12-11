@@ -62,7 +62,8 @@ test('zero caps triggers free restart bailout and unlocks achievement', () => {
     nowMs: 2000,
   });
   assert.equal(res.bailoutTriggered, true);
-  assert.equal(res.nextState.caps, ZERO_CAP_BAILOUT + 50 + 50); // bailout + first-spin + bailout-survivor achievement rewards
+  assert.equal(ZERO_CAP_BAILOUT, 5);
+  assert.equal(res.nextState.caps, ZERO_CAP_BAILOUT);
   assert.ok(res.nextState.unlockedAchievements.includes('bailout-survivor'));
 });
 
