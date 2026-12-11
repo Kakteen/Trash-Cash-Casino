@@ -1,0 +1,200 @@
+import { useEffect, useRef, useState } from 'react';
+import { BarChart3, ChevronLeft, Flame, Gift, Volume2, VolumeX } from 'lucide-react';
+import {
+  canClaimDailyBonus,
+  getCasinoTierForLevel,
+  getDailyBonusAmount,
+  getFrenzyRemainingMs,
+  isFrenzyActive,
+  xpRequiredForLevel,
+} from '../game/progression';
+import { casinoStore } from '../game/store';
+import type { PlayerProgressState } from '../game/types';
+import { BottleCapIcon } from './CartoonIcons';
+
+interface TopHudBarProps {
+  state: PlayerProgressState;
+  onOpenStats: () => void;
+}
+
+export function TopHudBar({ state, onOpenStats }: TopHudBarProps) {
+  const [displayCaps, setDisplayCaps] = useState(state.caps);
+  const displayCapsRef = useRef(state.caps);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
+  // Smooth counting-up animation for Bottle Caps balance
+  useEffect(() => {
+    const startVal = displayCapsRef.current;
+    const targetVal = state.caps;
+    if (startVal === targetVal) return;
+
+    let rafId = 0;
+    const duration = 380;
+    const startTime = performance.now();
+
+    const step = (ts: number) => {
+      const t = Math.min(1, (ts - startTime) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      const next = Math.round(startVal + (targetVal - startVal) * eased);
+      displayCapsRef.current = next;
+      setDisplayCaps(next);
+      if (t < 1) {
+        rafId = requestAnimationFrame(step);
+      }
+    };
+
+    rafId = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(rafId);
+  }, [state.caps]);
+
+  // 1-second timer for Frenzy countdown & Daily Bonus cooldown
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      const now = Date.now();
+      setNowMs(now);
+      casinoStore.tickFrenzyExpiration();
+    }, 500);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const tier = getCasinoTierForLevel(state.level);
+  const xpNeeded = xpRequiredForLevel(state.level);
+  const xpPct = Math.min(100, Math.round((state.xp / xpNeeded) * 100));
+  const frenzyActive = isFrenzyActive(state, nowMs);
+  const frenzySecs = Math.ceil(getFrenzyRemainingMs(state, nowMs) / 1000);
+  const frenzyPct = frenzyActive ? Math.round((frenzySecs / 20) * 100) : state.frenzyMeter;
+  const dailyReady = canClaimDailyBonus(state, nowMs);
+  const dailyAmount = getDailyBonusAmount(state.level);
+  const inGame = state.activeScreen !== 'lobby' && state.activeScreen !== 'title';
+
+  return (
+    <header className="pointer-events-auto w-full px-2 sm:px-4 pt-2 z-20">
+      <div className="cartoon-panel rounded-2xl px-2 sm:px-4 py-1.5 flex items-center justify-between gap-1.5 sm:gap-3 max-w-[1380px] mx-auto">
+        {/* Left: Back or Level + Tier */}
+        <div className="flex items-center gap-1.5 min-w-0 shrink-0">
+          {inGame ? (
+            <button
+              type="button"
+              onClick={() => {
+                casinoStore.navigate('lobby');
+              }}
+              aria-label="Back to Lobby"
+              className="cartoon-btn bg-slate-800 hover:bg-slate-700 text-slate-100 rounded-xl px-2 sm:px-3 py-1.5 min-h-[38px] min-w-[38px] flex items-center justify-center gap-1 text-xs sm:text-sm font-bold whitespace-nowrap shrink-0"
+            >
+              <ChevronLeft className="w-4 h-4 shrink-0" />
+              <span className="hidden sm:inline">Lobby</span>
+            </button>
+          ) : (
+            <div className="flex flex-col min-w-0">
+              <div className="flex items-center gap-1.5 text-xs sm:text-sm font-bold whitespace-nowrap">
+                <span className="font-display text-amber-300">Lv.{state.level}</span>
+                <span className="text-slate-400 hidden sm:inline">·</span>
+                <span className="text-slate-100 truncate max-w-[120px] sm:max-w-[180px] hidden sm:inline">
+                  {tier.name}
+                </span>
+              </div>
+              <div className="w-12 sm:w-32 h-2 bg-slate-900 rounded-full border border-[#140F1D] overflow-hidden mt-0.5">
+                <div
+                  className="h-full bg-emerald-400 transition-all duration-300"
+                  style={{ width: `${xpPct}%` }}
+                />
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Center: Bottle Caps + Frenzy Meter */}
+        <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+          <div
+            className="flex items-center gap-1 sm:gap-1.5 bg-slate-900/90 border-2 border-[#140F1D] rounded-xl px-2 sm:px-2.5 py-1"
+            aria-label={`Balance ${displayCaps} Bottle Caps`}
+          >
+            <BottleCapIcon className="w-4 h-4 sm:w-6 sm:h-6 shrink-0" />
+            <span className="font-mono-num text-xs sm:text-lg font-bold text-amber-300">
+              {displayCaps.toLocaleString()}
+            </span>
+            <span className="text-[11px] font-bold text-amber-200/80 hidden md:inline">
+              CAPS
+            </span>
+          </div>
+
+          <div
+            className="flex items-center gap-1 sm:gap-1.5 bg-slate-900/90 border-2 border-[#140F1D] rounded-xl px-2 sm:px-2.5 py-1"
+            aria-label={frenzyActive ? `Frenzy 2x active for ${frenzySecs} seconds` : `Frenzy meter ${frenzyPct} percent`}
+          >
+            <Flame
+              className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 ${frenzyActive ? 'text-pink-400' : 'text-orange-400'}`}
+            />
+            <div className="flex flex-col">
+              <span className="text-[10px] sm:text-xs font-bold leading-none whitespace-nowrap">
+                {frenzyActive ? (
+                  <span className="text-pink-300 font-mono-num">2X · {frenzySecs}s</span>
+                ) : (
+                  <span className="text-slate-300 font-mono-num">Frenzy {frenzyPct}%</span>
+                )}
+              </span>
+              <div className="w-12 sm:w-24 h-1.5 bg-slate-800 rounded-full overflow-hidden mt-1">
+                <div
+                  className={`h-full transition-all duration-300 ${
+                    frenzyActive ? 'bg-pink-400' : 'bg-orange-400'
+                  }`}
+                  style={{ width: `${frenzyPct}%` }}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Right: Daily Bonus, Stats, Mute & Volume */}
+        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+          <button
+            type="button"
+            disabled={!dailyReady}
+            onClick={() => casinoStore.claimDaily()}
+            aria-label={dailyReady ? `Claim Daily Bonus of ${dailyAmount} Caps` : 'Daily Bonus already claimed'}
+            className={`cartoon-btn rounded-xl px-2 sm:px-3 py-1.5 min-h-[38px] min-w-[38px] flex items-center justify-center gap-1 text-xs font-bold whitespace-nowrap ${
+              dailyReady
+                ? 'bg-emerald-500 hover:bg-emerald-400 text-[#140F1D]'
+                : 'bg-slate-800 text-slate-400'
+            }`}
+          >
+            <Gift className="w-4 h-4 shrink-0" />
+            <span className="hidden md:inline">{dailyReady ? `+${dailyAmount}` : 'Claimed'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenStats}
+            aria-label="Stats and Achievements"
+            className="cartoon-btn bg-indigo-500 hover:bg-indigo-400 text-white rounded-xl px-2 sm:px-3 py-1.5 min-h-[38px] min-w-[38px] flex items-center justify-center gap-1 text-xs font-bold whitespace-nowrap"
+          >
+            <BarChart3 className="w-4 h-4 shrink-0" />
+            <span className="hidden lg:inline">Stats</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => casinoStore.setMuted(!state.audio.muted)}
+            aria-label={state.audio.muted ? 'Unmute audio' : 'Mute audio'}
+            className="cartoon-btn bg-slate-800 hover:bg-slate-700 text-slate-100 rounded-xl p-1.5 sm:p-2 min-h-[38px] min-w-[38px] flex items-center justify-center"
+          >
+            {state.audio.muted ? <VolumeX className="w-4 h-4 text-rose-400" /> : <Volume2 className="w-4 h-4 text-emerald-400" />}
+          </button>
+
+          <label className="hidden md:flex items-center gap-1.5 bg-slate-900/90 border-2 border-[#140F1D] rounded-xl px-2 py-1.5">
+            <span className="sr-only">Master Volume</span>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              value={Math.round(state.audio.volume * 100)}
+              onChange={(e) => casinoStore.setVolume(Number(e.target.value) / 100)}
+              aria-label="Master Volume"
+              className="w-16 accent-amber-400 cursor-pointer"
+            />
+          </label>
+        </div>
+      </div>
+    </header>
+  );
+}

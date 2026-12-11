@@ -1,0 +1,6 @@
+{
+  "name": "Trash Cash Casino",
+  "description": "A raccoon-run back-alley 2D casino simulator with Bottle Caps, unlockable games, progression, and procedural Web Audio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

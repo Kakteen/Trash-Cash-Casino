@@ -1,0 +1,198 @@
+import { useEffect, useRef, useState } from 'react';
+import type Phaser from 'phaser';
+import { soundEngine } from './audio/soundEngine';
+import { TitleEmblemSVG } from './components/CartoonIcons';
+import { LobbyOverlay } from './components/LobbyOverlay';
+import { RulesOddsModal } from './components/RulesOddsModal';
+import { SlotControlsOverlay } from './components/SlotControlsOverlay';
+import { StatsModal } from './components/StatsModal';
+import { TopHudBar } from './components/TopHudBar';
+import { casinoStore, type ToastNotification } from './game/store';
+import type { PlayerProgressState } from './game/types';
+import { slotBridge } from './games/slotBridge';
+import { createPhaserGame } from './phaser/createPhaserGame';
+
+export default function App() {
+  const phaserMountRef = useRef<HTMLDivElement | null>(null);
+  const phaserGameRef = useRef<Phaser.Game | null>(null);
+
+  const [state, setState] = useState<PlayerProgressState>(() => casinoStore.getState());
+  const [statsOpen, setStatsOpen] = useState(false);
+  const [rulesOpen, setRulesOpen] = useState(false);
+  const [toasts, setToasts] = useState<ToastNotification[]>([]);
+
+  // Mount Phaser canvas once
+  useEffect(() => {
+    const el = phaserMountRef.current;
+    if (!el || phaserGameRef.current) return;
+
+    const game = createPhaserGame(el);
+    phaserGameRef.current = game;
+
+    return () => {
+      game.destroy(true);
+      phaserGameRef.current = null;
+    };
+  }, []);
+
+  // Subscribe to store & toast notifications
+  useEffect(() => {
+    const unsubState = casinoStore.subscribe(setState);
+    const unsubToast = casinoStore.subscribeToasts((toast) => {
+      setToasts((prev) => [...prev.slice(-2), toast]);
+      window.setTimeout(() => {
+        setToasts((prev) => prev.filter((t) => t.id !== toast.id));
+      }, 4200);
+    });
+    return () => {
+      unsubState();
+      unsubToast();
+    };
+  }, []);
+
+  const handleStartGame = () => {
+    soundEngine.playClick();
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+    casinoStore.navigate('lobby');
+  };
+
+  // Global keyboard shortcuts
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
+        return;
+      }
+      const key = e.key.toLowerCase();
+
+      if (key === 'm') {
+        e.preventDefault();
+        casinoStore.setMuted(!casinoStore.getState().audio.muted);
+        return;
+      }
+
+      if (key === 'escape') {
+        if (rulesOpen) {
+          setRulesOpen(false);
+          return;
+        }
+        if (statsOpen) {
+          setStatsOpen(false);
+          return;
+        }
+        if (state.activeScreen !== 'title' && state.activeScreen !== 'lobby') {
+          casinoStore.navigate('lobby');
+        }
+        return;
+      }
+
+      if (state.activeScreen === 'title') {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          handleStartGame();
+        }
+        return;
+      }
+
+      if (state.activeScreen === 'slot-dumpster' && !rulesOpen && !statsOpen) {
+        if (e.key === ' ' || e.key === 'Enter') {
+          e.preventDefault();
+          slotBridge.requestSpin();
+        } else if (key === 'r') {
+          e.preventDefault();
+          setRulesOpen(true);
+        }
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [state.activeScreen, rulesOpen, statsOpen]);
+
+  return (
+    <div className="relative w-full h-full overflow-hidden select-none">
+      {/* Isolated Phaser Canvas Stage */}
+      <div
+        ref={phaserMountRef}
+        data-testid="phaser-stage"
+        className="fixed inset-0 w-full h-full z-0"
+      />
+
+      {/* Pointer-transparent HUD / Overlay Layer */}
+      <div className="pointer-events-none fixed inset-0 z-10 flex flex-col">
+        {state.activeScreen === 'title' ? (
+          <main className="flex-1 flex flex-col justify-end md:justify-center items-center md:items-start px-5 sm:px-12 pb-8 md:pb-0">
+            <div className="pointer-events-auto flex flex-col items-center md:items-start gap-4 max-w-[480px] w-full text-center md:text-left">
+              <TitleEmblemSVG />
+
+              <p className="text-sm sm:text-base font-semibold text-slate-100 bg-[#140F1D]/85 border-2 border-[#140F1D] rounded-2xl px-4 py-2.5 shadow-lg">
+                Play-money back-alley casino run by Bandit Benny. Stack Bottle Caps,
+                trigger Trash Frenzy, and upgrade your alley from dumpster to golden palace.
+              </p>
+
+              <button
+                type="button"
+                data-start="true"
+                onClick={handleStartGame}
+                className="cartoon-btn bg-amber-400 hover:bg-amber-300 text-[#140F1D] rounded-2xl px-8 py-3.5 min-h-[54px] font-display text-2xl font-bold tracking-wide"
+              >
+                Enter the Alley
+              </button>
+
+              <p className="text-xs font-semibold text-slate-300 tracking-wide">
+                Space / Enter Start · M Mute · Bottle Caps Only (No Real Money)
+              </p>
+            </div>
+          </main>
+        ) : (
+          <>
+            <TopHudBar
+              state={state}
+              onOpenStats={() => {
+                soundEngine.playClick();
+                setStatsOpen(true);
+              }}
+            />
+
+            {state.activeScreen === 'lobby' && <LobbyOverlay state={state} />}
+            {state.activeScreen === 'slot-dumpster' && (
+              <SlotControlsOverlay
+                state={state}
+                onOpenRules={() => setRulesOpen(true)}
+              />
+            )}
+          </>
+        )}
+      </div>
+
+      {/* Non-blocking Toast Notifications */}
+      {toasts.length > 0 && (
+        <div
+          aria-live="polite"
+          className="pointer-events-none fixed top-16 right-3 sm:right-5 z-30 flex flex-col gap-2 max-w-[320px] w-[calc(100%-24px)]"
+        >
+          {toasts.map((t) => (
+            <div
+              key={t.id}
+              className={`cartoon-panel rounded-2xl px-3.5 py-2.5 border-l-0 ${
+                t.tone === 'pink'
+                  ? 'ring-2 ring-pink-400'
+                  : t.tone === 'green'
+                    ? 'ring-2 ring-emerald-400'
+                    : 'ring-2 ring-amber-400'
+              }`}
+            >
+              <div className="font-display text-sm font-bold text-amber-300">{t.title}</div>
+              <div className="text-xs text-slate-200 mt-0.5">{t.detail}</div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Accessible Modals */}
+      <StatsModal open={statsOpen} state={state} onClose={() => setStatsOpen(false)} />
+      <RulesOddsModal open={rulesOpen} onClose={() => setRulesOpen(false)} />
+    </div>
+  );
+}
