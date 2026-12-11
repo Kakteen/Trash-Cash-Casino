@@ -197,7 +197,7 @@ export function WheelFortuneGame({ state }: { state: PlayerProgressState }) {
       startAngle: angleRef.current,
       targetAngle: angleRef.current + spins + delta,
       startedAt: performance.now(),
-      duration: 2800,
+      duration: 4600,
       wager: bet,
       wedge: res.wedge,
       lastTickSlice: -1,

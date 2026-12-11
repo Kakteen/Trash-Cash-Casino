@@ -121,7 +121,7 @@ export function PlinkoGame({ state }: { state: PlayerProgressState }) {
       }
 
       // Animate all simultaneously falling bottle caps
-      const stepMs = 155;
+      const stepMs = 235;
       const surviving: ActiveBall[] = [];
       const landedThisFrame: ActiveBall[] = [];
 

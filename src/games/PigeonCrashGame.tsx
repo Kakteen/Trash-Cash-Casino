@@ -76,8 +76,8 @@ export function PigeonCrashGame({ state }: { state: PlayerProgressState }) {
 
       if (flight && !flight.settled) {
         progressSec = Math.max(0, (now - flight.startedAt) / 1000);
-        // Smooth exponential curve: reaches 2x around 2.8s, 5x around 6.4s
-        const currentMult = Math.floor(Math.exp(0.25 * progressSec) * 100) / 100;
+        // Deliberate exponential curve: reaches 2x around 5.0s, 5x around 11.5s
+        const currentMult = Math.floor(Math.exp(0.14 * progressSec) * 100) / 100;
         displayMult = Math.min(currentMult, flight.crashPoint);
         setLiveMult(displayMult);
 

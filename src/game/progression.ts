@@ -322,7 +322,7 @@ export const ACHIEVEMENTS: readonly AchievementDefinition[] = [
 
 export function xpRequiredForLevel(level: number): number {
   const safeLevel = Math.max(1, Math.floor(level));
-  return Math.round(55 * Math.pow(safeLevel, 1.22));
+  return Math.round(450 * Math.pow(safeLevel, 1.6));
 }
 
 export function getCasinoTierForLevel(level: number): CasinoTier {
@@ -478,8 +478,9 @@ export function recordRoundOutcome(
   const nowMs = params.nowMs;
   const won = payout > 0;
 
-  // Brisk rewarding XP curve so players unlock late-game tables naturally
-  const gainedXp = Math.max(10, Math.round(wager * 0.65 + (won ? 18 : 8)));
+  // Slow, deliberate XP progression: sublinear capped wager scaling prevents single-bet level skips
+  const wagerBonus = wager > 0 ? Math.sqrt(wager) * 0.65 : 0;
+  const gainedXp = Math.max(3, Math.min(35, Math.round(2 + wagerBonus + (won ? 4 : 1))));
   const xpResult = applyXpAndLevelUps(state.xp, state.level, gainedXp);
 
   // Feed progressive jackpot on every wager (reset to base when won)
@@ -494,7 +495,7 @@ export function recordRoundOutcome(
   let frenzyTriggers = state.stats.frenzyTriggers;
 
   if (!isFrenzyActive(state, nowMs)) {
-    const charge = 15 + (won ? 10 : 0);
+    const charge = 6 + (won ? 6 : 0);
     nextFrenzyMeter = Math.min(100, state.frenzyMeter + charge);
     if (nextFrenzyMeter >= 100) {
       nextFrenzyMeter = 100;
@@ -562,7 +563,7 @@ export function claimDailyBonus(
   }
 
   const amount = getDailyBonusAmount(state.level);
-  const xpResult = applyXpAndLevelUps(state.xp, state.level, 35);
+  const xpResult = applyXpAndLevelUps(state.xp, state.level, 10);
   const updated: PlayerProgressState = {
     ...state,
     caps: state.caps + amount,

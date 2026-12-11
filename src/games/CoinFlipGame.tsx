@@ -32,7 +32,7 @@ export function CoinFlipGame({ state }: { state: PlayerProgressState }) {
     let raf = 0;
     const start = performance.now();
     const tick = (now: number) => {
-      const p = Math.min(1, (now - start) / 620);
+      const p = Math.min(1, (now - start) / 1120);
       setFlipAngle(p * 1080);
       if (p < 1) {
         raf = requestAnimationFrame(tick);
@@ -111,7 +111,7 @@ export function CoinFlipGame({ state }: { state: PlayerProgressState }) {
           tone: 'loss',
         });
       }
-    }, 640);
+    }, 1150);
   };
 
   const currentMult = getCoinStreakMultiplier(streak);

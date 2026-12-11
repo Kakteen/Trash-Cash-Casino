@@ -212,7 +212,7 @@ export function RouletteGame({ state }: { state: PlayerProgressState }) {
     setStatus({ text: 'Hubcap spinning... round and round it goes!', tone: 'neutral' });
     spinRef.current = {
       startedAt: performance.now(),
-      duration: 3000,
+      duration: 4800,
       startWheelAngle: wheelAngleRef.current,
       targetWheelAngle: targetWheel,
       startBallAngle: ballAngleRef.current,

@@ -404,7 +404,7 @@ export class SlotDumpsterScene extends Phaser.Scene {
     // Spin all 3 reels
     this.reels.forEach((reel, idx) => {
       reel.spinning = true;
-      reel.speed = 1150 + idx * 140;
+      reel.speed = 820 + idx * 100;
       reel.targetSymbols = result.grid[idx];
       reel.tickAccumulator = 0;
       reel.sprites.forEach((sp) => sp.setVisible(true));
@@ -439,7 +439,7 @@ export class SlotDumpsterScene extends Phaser.Scene {
     });
 
     if (idx === REEL_COLS - 1) {
-      this.time.delayedCall(150, () => {
+      this.time.delayedCall(260, () => {
         this.finalizeSpin();
       });
     }
@@ -585,7 +585,7 @@ export class SlotDumpsterScene extends Phaser.Scene {
 
     if (this.isSpinning) {
       const elapsed = performance.now() - this.spinStartedAt;
-      const thresholds = [620, 960, 1320];
+      const thresholds = [1150, 1850, 2600];
       while (
         this.reelsStoppedCount < REEL_COLS &&
         elapsed >= thresholds[this.reelsStoppedCount]

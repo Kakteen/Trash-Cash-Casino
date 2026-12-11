@@ -228,7 +228,7 @@ export function SnailRaceGame({ state }: { state: PlayerProgressState }) {
     setStatus({ text: 'AND THEY’RE OFF... slowly!', tone: 'neutral' });
     raceRef.current = {
       startedAt: performance.now(),
-      durationMs: 4200,
+      durationMs: 7500,
       finishOrder,
       selectedSnailId: selectedSnail,
       betType,

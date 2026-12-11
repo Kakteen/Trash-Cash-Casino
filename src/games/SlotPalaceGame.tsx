@@ -97,7 +97,7 @@ export function SlotPalaceGame({ state }: { state: PlayerProgressState }) {
         reelsStopped[1] ? prev[1] : prev[1].map(() => PALACE_SYMBOLS[Math.floor(Math.random() * PALACE_SYMBOLS.length)].id),
         reelsStopped[2] ? prev[2] : prev[2].map(() => PALACE_SYMBOLS[Math.floor(Math.random() * PALACE_SYMBOLS.length)].id),
       ]);
-    }, 85);
+    }, 110);
     return () => window.clearInterval(timer);
   }, [spinning, reelsStopped]);
 
@@ -125,13 +125,13 @@ export function SlotPalaceGame({ state }: { state: PlayerProgressState }) {
       soundEngine.playReelStop(0);
       setReelsStopped([true, false, false]);
       setGrid((prev) => [result.grid[0], prev[1], prev[2]]);
-    }, 500);
+    }, 950);
 
     window.setTimeout(() => {
       soundEngine.playReelStop(1);
       setReelsStopped([true, true, false]);
       setGrid((prev) => [result.grid[0], result.grid[1], prev[2]]);
-    }, 900);
+    }, 1750);
 
     window.setTimeout(() => {
       soundEngine.playReelStop(2);
@@ -183,7 +183,7 @@ export function SlotPalaceGame({ state }: { state: PlayerProgressState }) {
           tone: 'loss',
         });
       }
-    }, 1300);
+    }, 2600);
   };
 
   useEffect(() => {

@@ -40,17 +40,32 @@ test('progression levels up and upgrades casino tiers', () => {
   let state = createDefaultState();
   assert.equal(state.caps, STARTING_CAPS);
 
-  // Simulate enough wagers to level up past level 1
+  // A single big wager should NOT skip straight to Level 2
   const xpNeeded = xpRequiredForLevel(1);
-  assert.ok(xpNeeded > 0);
-  const res = recordRoundOutcome(state, {
-    wager: 300,
+  assert.ok(xpNeeded >= 400);
+  const singleRes = recordRoundOutcome(state, {
+    wager: 500,
     payout: 0,
     nowMs: 1000,
   });
-  state = res.nextState;
-  assert.equal(res.leveledUp, true);
-  assert.ok(state.level >= 2);
+  state = singleRes.nextState;
+  assert.equal(singleRes.leveledUp, false);
+  assert.equal(state.level, 1);
+
+  // Sustained play over many rounds reaches Level 2 and later Level 3 (Tin Can Shack)
+  let rounds = 0;
+  while (state.level < 3 && rounds < 250) {
+    state.caps = 500;
+    const step = recordRoundOutcome(state, {
+      wager: 100,
+      payout: rounds % 3 === 0 ? 150 : 0,
+      nowMs: 2000 + rounds * 1000,
+    });
+    state = step.nextState;
+    rounds += 1;
+  }
+  assert.ok(rounds >= 50, `Expected slow leveling (>= 50 rounds to Lv.3), reached in ${rounds}`);
+  assert.ok(state.level >= 3);
 });
 
 test('zero caps triggers free restart bailout and unlocks achievement', () => {
@@ -69,7 +84,7 @@ test('zero caps triggers free restart bailout and unlocks achievement', () => {
 
 test('frenzy meter fills to 100 and activates 20 second 2x multiplier', () => {
   let state = createDefaultState();
-  state.frenzyMeter = 90;
+  state.frenzyMeter = 92;
   const now = 10_000;
   const res = recordRoundOutcome(state, {
     wager: 25,

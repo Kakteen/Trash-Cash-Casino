@@ -79,11 +79,11 @@ export function ClawMachineGame({ state }: { state: PlayerProgressState }) {
       let clawDropFrac = 0;
       let pinchClosed = false;
       if (anim.phase === 'dropping') {
-        const t = Math.min(1, (now - anim.startedAt) / 700);
+        const t = Math.min(1, (now - anim.startedAt) / 1150);
         clawDropFrac = t;
         pinchClosed = t > 0.85;
       } else if (anim.phase === 'rising') {
-        const t = Math.min(1, (now - anim.startedAt) / 750);
+        const t = Math.min(1, (now - anim.startedAt) / 1250);
         clawDropFrac = 1 - t;
         pinchClosed = true;
       }
@@ -205,7 +205,7 @@ export function ClawMachineGame({ state }: { state: PlayerProgressState }) {
         caughtColor: res.targetPrize?.color ?? '#FACC15',
       };
       setPhase('rising');
-    }, 720);
+    }, 1180);
 
     window.setTimeout(() => {
       animRef.current = {
@@ -245,7 +245,7 @@ export function ClawMachineGame({ state }: { state: PlayerProgressState }) {
           tone: 'loss',
         });
       }
-    }, 1480);
+    }, 2450);
   };
 
   useEffect(() => {
