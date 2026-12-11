@@ -6,7 +6,7 @@ import type {
 } from './types';
 
 export const STARTING_CAPS = 500;
-export const ZERO_CAP_BAILOUT = 100;
+export const ZERO_CAP_BAILOUT = 5;
 export const PROGRESSIVE_BASE_JACKPOT = 2500;
 export const FRENZY_DURATION_MS = 20_000;
 export const FRENZY_MULTIPLIER = 2;
@@ -413,7 +413,7 @@ export function applyXpAndLevelUps(
   return { xp: nextXp, level: nextLevel, leveledUp };
 }
 
-export function evaluateAchievements(state: PlayerProgressState): {
+export function evaluateAchievements(state: PlayerProgressState, awardCaps = true): {
   nextState: PlayerProgressState;
   newlyUnlocked: AchievementDefinition[];
 } {
@@ -427,7 +427,7 @@ export function evaluateAchievements(state: PlayerProgressState): {
       if (def) {
         already.add(id);
         newlyUnlocked.push(def);
-        bonusCaps += def.rewardCaps;
+        if (awardCaps) bonusCaps += def.rewardCaps;
       }
     }
   };
@@ -538,7 +538,7 @@ export function recordRoundOutcome(
     },
   };
 
-  const evalResult = evaluateAchievements(updated);
+  const evalResult = evaluateAchievements(updated, !bailoutTriggered);
   return {
     nextState: evalResult.nextState,
     leveledUp: xpResult.leveledUp,
