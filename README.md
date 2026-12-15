@@ -1,11 +1,31 @@
-<div align="center">
+# Trash Cash Casino
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+A 2D raccoon-run back-alley casino simulator built with Phaser, Vite, TypeScript (strict), and procedural Web Audio. Play money only (**Bottle Caps**) — no real money, no purchases, no ads, and all progress saves locally in `localStorage`.
 
-  <h1>Built with AI Studio</h2>
+## Local Development
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+```bash
+npm install
+npm run dev
+```
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+Build for production:
 
-</div>
+```bash
+npm run build
+```
+
+Type-check:
+
+```bash
+npm run lint
+```
+
+## GitHub Pages Deployment
+
+This repository includes `.github/workflows/deploy.yml` and sets `base: './'` in `vite.config.ts`.
+
+1. Push this repository to GitHub on the `main` branch.
+2. Open your repository on GitHub and go to **Settings > Pages**.
+3. Under **Build and deployment > Source**, select **GitHub Actions**.
+4. Every push to `main` (or manual dispatch from the **Actions** tab) will install dependencies (`npm install`), build `./dist`, and deploy to GitHub Pages.
