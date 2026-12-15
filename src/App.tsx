@@ -25,6 +25,16 @@ import { SlotPalaceGame } from './games/SlotPalaceGame';
 import { SnailRaceGame } from './games/SnailRaceGame';
 import { VideoPokerGame } from './games/VideoPokerGame';
 import { WheelFortuneGame } from './games/WheelFortuneGame';
+import { HigherLowerGame } from './games/HigherLowerGame';
+import { ScratchCardsGame } from './games/ScratchCardsGame';
+import { HorseRacingGame } from './games/HorseRacingGame';
+import { BlackjackGame } from './games/BlackjackGame';
+import { RatRaceGame } from './games/RatRaceGame';
+import { CrapsGame } from './games/CrapsGame';
+import { KenoGame } from './games/KenoGame';
+import { BaccaratGame } from './games/BaccaratGame';
+import { SicBoGame } from './games/SicBoGame';
+import { CoinPusherGame } from './games/CoinPusherGame';
 import { createPhaserGame, type PhaserHandle } from './phaser/createPhaserGame';
 
 export default function App() {
@@ -192,6 +202,16 @@ export default function App() {
             {state.activeScreen === 'roulette' && <RouletteGame state={state} />}
             {state.activeScreen === 'slot-palace' && <SlotPalaceGame state={state} />}
             {state.activeScreen === 'claw-machine' && <ClawMachineGame state={state} />}
+            {state.activeScreen === 'higher-lower' && <HigherLowerGame state={state} />}
+            {state.activeScreen === 'scratch-cards' && <ScratchCardsGame state={state} />}
+            {state.activeScreen === 'horse-racing' && <HorseRacingGame state={state} />}
+            {state.activeScreen === 'blackjack' && <BlackjackGame state={state} />}
+            {state.activeScreen === 'rat-race' && <RatRaceGame state={state} />}
+            {state.activeScreen === 'craps' && <CrapsGame state={state} />}
+            {state.activeScreen === 'keno' && <KenoGame state={state} />}
+            {state.activeScreen === 'baccarat' && <BaccaratGame state={state} />}
+            {state.activeScreen === 'sic-bo' && <SicBoGame state={state} />}
+            {state.activeScreen === 'coin-pusher' && <CoinPusherGame state={state} />}
           </>
         )}
       </div>

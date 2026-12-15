@@ -131,6 +131,30 @@ export function StatsModal({ open, state, onClose }: StatsModalProps) {
             ))}
           </section>
 
+          {stats.bailoutsClaimed > 0 && (
+            <section className="cartoon-card rounded-2xl p-4 bg-amber-950/40 border-amber-500/50 flex flex-col sm:flex-row items-center justify-between gap-3">
+              <div>
+                <div className="font-display text-base font-bold text-amber-300">
+                  Alley Record: {stats.bailoutsClaimed}/{MAX_BAILOUTS_BEFORE_WIPE} Busts Used
+                </div>
+                <p className="text-xs text-slate-300 mt-0.5">
+                  Pay 250 Caps to clear 1 bailout warning from Bandit Benny’s ledger.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playClick();
+                  casinoStore.buyBackBailout();
+                }}
+                disabled={state.caps < 250}
+                className="cartoon-btn bg-amber-400 hover:bg-amber-300 text-[#140F1D] rounded-xl px-4 py-2.5 text-xs font-bold whitespace-nowrap shrink-0"
+              >
+                Buy Back Bailout (-250 Caps)
+              </button>
+            </section>
+          )}
+
           {/* Casino Upgrade Tiers */}
           <section className="space-y-2.5">
             <h3 className="font-display text-lg font-bold text-slate-100">

@@ -25,10 +25,10 @@ import {
   xpRequiredForLevel,
 } from './progression';
 
-test('catalog defines at least 20 casino games with valid unlock levels and 11 playable games', () => {
+test('catalog defines at least 20 casino games with valid unlock levels and 21 playable games', () => {
   assert.ok(GAME_CATALOG.length >= 20);
   const implemented = GAME_CATALOG.filter((g) => g.implemented);
-  assert.equal(implemented.length, 11);
+  assert.equal(implemented.length, 21);
   const dumpsterSlot = GAME_CATALOG.find((g) => g.id === 'slot-dumpster');
   assert.ok(dumpsterSlot);
   assert.equal(dumpsterSlot.unlockLevel, 1);

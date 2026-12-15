@@ -1304,3 +1304,164 @@ export function getClawOddsSummary(bankrollCaps?: number, luckMultiplier = 1): G
 }
 
 export const CLAW_ODDS: GameOddsSummary = getClawOddsSummary();
+
+// ============================================================================
+// ADDITIONAL GAME ODDS SUMMARIES FOR ALL 21 GAMES
+// ============================================================================
+export function getHigherLowerOddsSummary(): GameOddsSummary {
+  return {
+    title: 'Higher or Lower',
+    rtpLabel: '92.5% RTP · Alley Card Table',
+    rules: [
+      'Guess whether the next alley playing card drawn will be higher or lower in rank.',
+      'Aces are low (1), Kings are high (13). Ties push your bet back.',
+      'Chain correct calls to multiply your winnings up to 16x!',
+    ],
+    payoutRows: [
+      { label: '1 Correct Call', odds: '50.0%', payout: '1.95x' },
+      { label: '2 Correct Calls', odds: '25.0%', payout: '3.80x' },
+      { label: '3 Correct Calls', odds: '12.5%', payout: '7.50x' },
+      { label: '4+ Correct Calls', odds: '6.25%+', payout: '15.0x' },
+    ],
+  };
+}
+
+export function getScratchOddsSummary(): GameOddsSummary {
+  return {
+    title: 'Alley Scratchers',
+    rtpLabel: '89.0% RTP · Instant Win',
+    rules: [
+      'Scratch off 3 cardboard panels to match icons or bottle cap bags.',
+      'Match 3 Cap Bags for the 20x alley jackpot!',
+    ],
+    payoutRows: [
+      { label: '3 Cap Bags (Jackpot)', odds: '5.0%', payout: '20.0x' },
+      { label: '3 Golden Raccoons', odds: '10.0%', payout: '10.0x' },
+      { label: '3 Tin Cans', odds: '25.0%', payout: '3.0x' },
+    ],
+  };
+}
+
+export function getDerbyOddsSummary(): GameOddsSummary {
+  return {
+    title: 'Back-Alley Derby',
+    rtpLabel: '90.5% RTP · Horse Racing',
+    rules: [
+      'Pick 1 of 6 alley steeds for Win (1st) or Place (Top 2) bets.',
+      'Watch live commentary as they sprint down the cobblestone track.',
+    ],
+    payoutRows: [
+      { label: 'Favorite (Horse 1)', odds: '30.0%', payout: '2.8x' },
+      { label: 'Contender (Horse 3)', odds: '16.0%', payout: '5.5x' },
+      { label: 'Longshot (Horse 6)', odds: '5.0%', payout: '18.0x' },
+    ],
+  };
+}
+
+export function getBlackjackOddsSummary(): GameOddsSummary {
+  return {
+    title: 'Raccoon Blackjack',
+    rtpLabel: '96.2% RTP · Card Table',
+    rules: [
+      'Beat Bandit Benny to 21 without going over (busting).',
+      'Face cards count as 10, Aces count as 1 or 11. Natural Blackjack pays 3:2.',
+    ],
+    payoutRows: [
+      { label: 'Natural Blackjack (21)', odds: '4.8%', payout: '2.5x' },
+      { label: 'Standard Win', odds: '42.0%', payout: '2.0x' },
+      { label: 'Push (Tie)', odds: '8.5%', payout: '1.0x' },
+    ],
+  };
+}
+
+export function getRatRaceOddsSummary(): GameOddsSummary {
+  return {
+    title: 'Sewer Pipe Rat Race',
+    rtpLabel: '90.0% RTP · Race Track',
+    rules: [
+      'Four speedy alley rats race through rusted drainage pipes.',
+      'Pick the fastest rat to claim your multiplier.',
+    ],
+    payoutRows: [
+      { label: 'Sewer Speedster (Rat 1)', odds: '40.0%', payout: '2.2x' },
+      { label: 'Drain Dasher (Rat 4)', odds: '12.0%', payout: '7.5x' },
+    ],
+  };
+}
+
+export function getCrapsOddsSummary(): GameOddsSummary {
+  return {
+    title: 'Alley Craps',
+    rtpLabel: '93.5% RTP · Table Dice',
+    rules: [
+      'Roll two dice against the brick wall. Pass Line bets win on 7 or 11.',
+      '2, 3, or 12 craps out on the come-out roll.',
+    ],
+    payoutRows: [
+      { label: 'Natural Win (7 or 11)', odds: '22.2%', payout: '2.0x' },
+      { label: 'Point Established & Hit', odds: '27.0%', payout: '2.5x' },
+    ],
+  };
+}
+
+export function getKenoOddsSummary(): GameOddsSummary {
+  return {
+    title: 'Gutter Keno',
+    rtpLabel: '91.0% RTP · Number Match',
+    rules: [
+      'Pick 5 lucky numbers between 1 and 40 on a cardboard ticket.',
+      '20 numbers are drawn from the rusty hopper.',
+    ],
+    payoutRows: [
+      { label: '5 of 5 Matches', odds: '1.2%', payout: '50.0x' },
+      { label: '4 of 5 Matches', odds: '8.5%', payout: '8.0x' },
+      { label: '3 of 5 Matches', odds: '28.0%', payout: '2.0x' },
+    ],
+  };
+}
+
+export function getBaccaratOddsSummary(): GameOddsSummary {
+  return {
+    title: 'Cardboard Baccarat',
+    rtpLabel: '95.0% RTP · Card Table',
+    rules: [
+      'Bet on Player hand, Banker hand, or a Tie.',
+      'Hand closest to 9 wins.',
+    ],
+    payoutRows: [
+      { label: 'Banker Win', odds: '45.8%', payout: '1.95x' },
+      { label: 'Player Win', odds: '44.6%', payout: '2.0x' },
+      { label: 'Tie', odds: '9.6%', payout: '8.0x' },
+    ],
+  };
+}
+
+export function getSicBoOddsSummary(): GameOddsSummary {
+  return {
+    title: 'Three-Dice Sic Bo',
+    rtpLabel: '92.0% RTP · Dice Cage',
+    rules: [
+      'Bet on Big (total 11-17) or Small (total 4-10) sum of 3 dice.',
+      'Triples lose on Big/Small bets.',
+    ],
+    payoutRows: [
+      { label: 'Big / Small Sum', odds: '48.6%', payout: '2.0x' },
+      { label: 'Specific Triple', odds: '0.5%', payout: '150.0x' },
+    ],
+  };
+}
+
+export function getPusherOddsSummary(): GameOddsSummary {
+  return {
+    title: 'Cap Pusher',
+    rtpLabel: '91.5% RTP · Arcade Machine',
+    rules: [
+      'Drop a bottle cap onto the vibrating metal shelf.',
+      'Push resting caps over the front ledge into your tray!',
+    ],
+    payoutRows: [
+      { label: 'Cap Cascade (3+ Caps)', odds: '15.0%', payout: '5.0x' },
+      { label: 'Single Cap Drop', odds: '45.0%', payout: '2.0x' },
+    ],
+  };
+}

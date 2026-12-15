@@ -362,6 +362,33 @@ class CasinoStore {
     return true;
   }
 
+  public buyBackBailout(): boolean {
+    soundEngine.unlock();
+    if (this.state.stats.bailoutsClaimed <= 0) return false;
+    const cost = 250;
+    if (this.state.caps < cost) {
+      this.emitToast('Not Enough Caps', `Buying back a bailout costs ${cost} Caps!`, 'amber');
+      return false;
+    }
+    this.state = {
+      ...this.state,
+      caps: this.state.caps - cost,
+      stats: {
+        ...this.state.stats,
+        bailoutsClaimed: this.state.stats.bailoutsClaimed - 1,
+      },
+    };
+    this.notify();
+    soundEngine.playWin('big');
+    this.emitToast(
+      'Bailout Bought Back!',
+      `Bandit Benny pardoned one zero-cap bust. Bailouts used: ${this.state.stats.bailoutsClaimed}/${MAX_BAILOUTS_BEFORE_WIPE}.`,
+      'green',
+    );
+    this.setDealerMood('win', 'That heavy stack of caps cleared your alley record. Stay smart!');
+    return true;
+  }
+
   public getMultiplier(): number {
     return getActiveMultiplier(this.state, Date.now());
   }

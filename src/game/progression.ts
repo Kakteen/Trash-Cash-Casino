@@ -237,7 +237,7 @@ export const GAME_CATALOG: readonly GameDefinition[] = [
     category: 'cards',
     unlockLevel: 2,
     tagline: 'Call the next alley card to chain multipliers',
-    implemented: false,
+    implemented: true,
     iconKey: 'cards',
   },
   {
@@ -247,7 +247,7 @@ export const GAME_CATALOG: readonly GameDefinition[] = [
     category: 'machines',
     unlockLevel: 3,
     tagline: 'Rub off grime with mouse or finger to reveal prizes',
-    implemented: false,
+    implemented: true,
     iconKey: 'scratch',
   },
   {
@@ -257,7 +257,7 @@ export const GAME_CATALOG: readonly GameDefinition[] = [
     category: 'races',
     unlockLevel: 4,
     tagline: '6 horses, live commentary, Win & Place bets',
-    implemented: false,
+    implemented: true,
     iconKey: 'horse',
   },
   {
@@ -267,7 +267,7 @@ export const GAME_CATALOG: readonly GameDefinition[] = [
     category: 'cards',
     unlockLevel: 5,
     tagline: 'Beat Bandit Benny to 21 without busting',
-    implemented: false,
+    implemented: true,
     iconKey: 'blackjack',
   },
   {
@@ -277,7 +277,7 @@ export const GAME_CATALOG: readonly GameDefinition[] = [
     category: 'races',
     unlockLevel: 7,
     tagline: 'Tunnel sprint through splashy storm drains',
-    implemented: false,
+    implemented: true,
     iconKey: 'rat',
   },
   {
@@ -287,7 +287,7 @@ export const GAME_CATALOG: readonly GameDefinition[] = [
     category: 'table',
     unlockLevel: 8,
     tagline: 'Simplified pass-line & field dice roll against the wall',
-    implemented: false,
+    implemented: true,
     iconKey: 'dice',
   },
   {
@@ -297,7 +297,7 @@ export const GAME_CATALOG: readonly GameDefinition[] = [
     category: 'risk',
     unlockLevel: 9,
     tagline: 'Pick lucky numbers from 1–40 on cardboard tickets',
-    implemented: false,
+    implemented: true,
     iconKey: 'keno',
   },
   {
@@ -307,7 +307,7 @@ export const GAME_CATALOG: readonly GameDefinition[] = [
     category: 'cards',
     unlockLevel: 11,
     tagline: 'Player, Banker, or Tie on a milk-crate velvet cloth',
-    implemented: false,
+    implemented: true,
     iconKey: 'baccarat',
   },
   {
@@ -317,7 +317,7 @@ export const GAME_CATALOG: readonly GameDefinition[] = [
     category: 'table',
     unlockLevel: 13,
     tagline: 'Triple-dice cage with Big, Small & Triple bets',
-    implemented: false,
+    implemented: true,
     iconKey: 'sicbo',
   },
   {
@@ -327,7 +327,7 @@ export const GAME_CATALOG: readonly GameDefinition[] = [
     category: 'machines',
     unlockLevel: 14,
     tagline: 'Slide caps onto the moving shelf to trigger cascades',
-    implemented: false,
+    implemented: true,
     iconKey: 'pusher',
   },
 ];
