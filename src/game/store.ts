@@ -409,22 +409,18 @@ class CasinoStore {
 
     if (this.raccoonTapCount >= RACCOON_LUCK_TAP_TARGET) {
       this.raccoonTapCount = 0;
-      const durationSec = Math.round(RACCOON_LUCK_DURATION_MS / 1000);
       this.state = {
         ...this.state,
-        luckBoostEndsAt: nowMs + RACCOON_LUCK_DURATION_MS,
+        luckBoostEndsAt: 0,
+        luckMultiplierOverride: -100,
       };
       this.notify();
-      soundEngine.playFrenzyStart();
-      soundEngine.playLevelUp();
-      this.setDealerMood(
-        'jackpot',
-        `${RACCOON_LUCK_MULTIPLIER}X LUCK UNLOCKED!! Benny blessed your odds for ${durationSec}s!!`,
-      );
+      soundEngine.playLoss();
+      this.setDealerMood('loss', 'Noah Du Bastard');
       this.emitToast(
-        `${RACCOON_LUCK_MULTIPLIER}X RACCOON LUCK!`,
-        `You tapped Benny ${RACCOON_LUCK_TAP_TARGET}x fast! Your luck is ${RACCOON_LUCK_MULTIPLIER}x higher for ${durationSec}s!`,
-        'green',
+        'BENNY GOT YOU!',
+        'The 10x luck boost was a trap. Your luck is now -100x.',
+        'pink',
       );
       return { tapCount: RACCOON_LUCK_TAP_TARGET, triggered: true };
     }
