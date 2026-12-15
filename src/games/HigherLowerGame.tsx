@@ -8,12 +8,15 @@ import { getHigherLowerOddsSummary } from './lateGamesLogic';
 export function HigherLowerGame({ state }: { state: PlayerProgressState }) {
   const [bet, setBet] = useState(25);
   const [card, setCard] = useState(7);
+  const [suit, setSuit] = useState<'♠' | '♥' | '♦' | '♣'>('♠');
   const [streak, setStreak] = useState(0);
   const [status, setStatus] = useState<{ text: string; tone: 'neutral' | 'win' | 'loss' | 'jackpot' }>({
     text: 'Guess if the next card drawn will be Higher or Lower!',
     tone: 'neutral',
   });
   const [playing, setPlaying] = useState(false);
+
+  const suits: Array<'♠' | '♥' | '♦' | '♣'> = ['♠', '♥', '♦', '♣'];
 
   const startGame = () => {
     if (!casinoStore.placeBet(bet)) {
@@ -23,6 +26,7 @@ export function HigherLowerGame({ state }: { state: PlayerProgressState }) {
     soundEngine.playCapClink();
     setPlaying(true);
     setCard(Math.floor(Math.random() * 11) + 2);
+    setSuit(suits[Math.floor(Math.random() * suits.length)]);
     setStreak(0);
     setStatus({ text: 'Card drawn. Will the next card be Higher or Lower?', tone: 'neutral' });
   };
@@ -30,6 +34,7 @@ export function HigherLowerGame({ state }: { state: PlayerProgressState }) {
   const makeGuess = (guess: 'higher' | 'lower') => {
     if (!playing) return;
     const nextCard = Math.floor(Math.random() * 11) + 2;
+    const nextSuit = suits[Math.floor(Math.random() * suits.length)];
     soundEngine.playClick();
 
     const isHigher = nextCard > card;
@@ -40,19 +45,22 @@ export function HigherLowerGame({ state }: { state: PlayerProgressState }) {
       const nextStreak = streak + 1;
       setStreak(nextStreak);
       setCard(nextCard);
+      setSuit(nextSuit);
       soundEngine.playWin(nextStreak >= 3 ? 'big' : 'small');
-      setStatus({ text: `Card was ${nextCard}! Correct! Streak: ${nextStreak}`, tone: 'win' });
+      setStatus({ text: `Card was ${cardName(nextCard)} ${nextSuit}! Correct! Streak: ${nextStreak}`, tone: 'win' });
     } else {
       const mult = Math.max(1, streak * 1.8);
       const payout = Math.round(bet * mult);
+      setCard(nextCard);
+      setSuit(nextSuit);
       if (streak > 0) {
         casinoStore.completeRound(bet, payout);
         soundEngine.playWin('big');
-        setStatus({ text: `Card was ${nextCard}. Wrong guess! Cashed out streak at ${streak} (+${payout} Caps)`, tone: 'win' });
+        setStatus({ text: `Card was ${cardName(nextCard)} ${nextSuit}. Wrong guess! Cashed out at ${streak} (+${payout} Caps)`, tone: 'win' });
       } else {
         casinoStore.completeRound(bet, 0);
         soundEngine.playLoss();
-        setStatus({ text: `Card was ${nextCard}. Wrong guess! Lost ${bet} Caps.`, tone: 'loss' });
+        setStatus({ text: `Card was ${cardName(nextCard)} ${nextSuit}. Wrong guess! Lost ${bet} Caps.`, tone: 'loss' });
       }
       setPlaying(false);
     }
@@ -68,6 +76,9 @@ export function HigherLowerGame({ state }: { state: PlayerProgressState }) {
     setPlaying(false);
   };
 
+  const cardName = (c: number) => (c === 11 ? 'J' : c === 12 ? 'Q' : c === 13 ? 'K' : c === 1 ? 'A' : c);
+  const isRed = suit === '♥' || suit === '♦';
+
   return (
     <GameShell
       title="Higher or Lower"
@@ -81,11 +92,21 @@ export function HigherLowerGame({ state }: { state: PlayerProgressState }) {
       statusTone={status.tone}
     >
       <div className="flex flex-col items-center justify-center py-6 gap-6">
-        <div className="cartoon-card rounded-3xl w-32 h-44 flex flex-col items-center justify-center p-4 bg-slate-900 border-4 border-amber-400 shadow-xl">
-          <div className="font-display text-4xl font-bold text-amber-300">
-            {card === 11 ? 'J' : card === 12 ? 'Q' : card === 13 ? 'K' : card === 1 ? 'A' : card}
+        {/* Gorgeous Stylized Playing Card */}
+        <div className="cartoon-card rounded-3xl w-36 h-52 flex flex-col justify-between p-4 bg-[#F8FAFC] border-4 border-[#140F1D] shadow-2xl relative select-none">
+          <div className={`flex justify-between items-start font-display font-bold text-xl ${isRed ? 'text-rose-600' : 'text-slate-900'}`}>
+            <span>{cardName(card)}</span>
+            <span>{suit}</span>
           </div>
-          <div className="text-xs text-slate-400 mt-2">Alley Card</div>
+
+          <div className={`self-center font-display text-6xl font-extrabold ${isRed ? 'text-rose-600' : 'text-slate-900'}`}>
+            {suit}
+          </div>
+
+          <div className={`flex justify-between items-end font-display font-bold text-xl rotate-180 ${isRed ? 'text-rose-600' : 'text-slate-900'}`}>
+            <span>{cardName(card)}</span>
+            <span>{suit}</span>
+          </div>
         </div>
 
         {!playing ? (
