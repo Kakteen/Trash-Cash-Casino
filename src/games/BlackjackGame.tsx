@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import { soundEngine } from '../audio/soundEngine';
 import { GameShell } from '../components/GameShell';
 import { casinoStore } from '../game/store';
@@ -124,53 +125,75 @@ export function BlackjackGame({ state }: { state: PlayerProgressState }) {
     >
       <div className="flex flex-col items-center justify-center py-4 gap-6">
         <div className="flex flex-col gap-4 w-full max-w-md">
-          <div className="cartoon-card rounded-2xl p-4 bg-slate-900 border-2 border-slate-700">
-            <div className="text-xs text-slate-400 font-bold mb-1">Bandit Benny's Hand</div>
+          <div className="cartoon-card rounded-2xl p-4 bg-slate-900 border-2 border-slate-700 shadow-lg">
+            <div className="text-xs text-slate-400 font-bold mb-2">Bandit Benny's Hand</div>
             <div className="flex gap-2 font-display text-xl font-bold text-amber-300">
-              {dealerHand.map((c, i) => (
-                <div key={i} className="bg-slate-800 px-3 py-2 rounded-xl border border-slate-700">
-                  {i === 0 && inRound ? '🂠' : cardName(c)}
-                </div>
-              ))}
+              <AnimatePresence>
+                {dealerHand.map((c, i) => (
+                  <motion.div
+                    key={i}
+                    initial={{ scale: 0, y: -20, opacity: 0 }}
+                    animate={{ scale: 1, y: 0, opacity: 1 }}
+                    transition={{ type: 'spring', stiffness: 350, damping: 22, delay: i * 0.1 }}
+                    className="bg-slate-800 px-3.5 py-2.5 rounded-xl border border-slate-700 shadow-md"
+                  >
+                    {i === 0 && inRound ? '🂠' : cardName(c)}
+                  </motion.div>
+                ))}
+              </AnimatePresence>
             </div>
           </div>
 
-          <div className="cartoon-card rounded-2xl p-4 bg-slate-900 border-2 border-slate-700">
-            <div className="text-xs text-slate-400 font-bold mb-1">Your Hand ({playerHand.length > 0 ? sumHand(playerHand) : 0})</div>
+          <div className="cartoon-card rounded-2xl p-4 bg-slate-900 border-2 border-slate-700 shadow-lg">
+            <div className="text-xs text-slate-400 font-bold mb-2">Your Hand ({playerHand.length > 0 ? sumHand(playerHand) : 0})</div>
             <div className="flex gap-2 font-display text-xl font-bold text-emerald-300">
-              {playerHand.map((c, i) => (
-                <div key={i} className="bg-slate-800 px-3 py-2 rounded-xl border border-slate-700">
-                  {cardName(c)}
-                </div>
-              ))}
+              <AnimatePresence>
+                {playerHand.map((c, i) => (
+                  <motion.div
+                    key={i}
+                    initial={{ scale: 0, y: 20, opacity: 0 }}
+                    animate={{ scale: 1, y: 0, opacity: 1 }}
+                    transition={{ type: 'spring', stiffness: 350, damping: 22, delay: i * 0.1 }}
+                    className="bg-slate-800 px-3.5 py-2.5 rounded-xl border border-slate-700 shadow-md"
+                  >
+                    {cardName(c)}
+                  </motion.div>
+                ))}
+              </AnimatePresence>
             </div>
           </div>
         </div>
 
         {!inRound ? (
-          <button
+          <motion.button
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
             type="button"
             onClick={startHand}
-            className="cartoon-btn bg-amber-400 hover:bg-amber-300 text-[#140F1D] rounded-2xl px-8 py-3.5 font-display text-lg font-bold"
+            className="cartoon-btn bg-amber-400 hover:bg-amber-300 text-[#140F1D] rounded-2xl px-8 py-3.5 font-display text-lg font-bold shadow-lg"
           >
             Deal Hand ({bet} Caps)
-          </button>
+          </motion.button>
         ) : (
           <div className="flex gap-3">
-            <button
+            <motion.button
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
               type="button"
               onClick={hit}
-              className="cartoon-btn bg-emerald-500 hover:bg-emerald-400 text-white rounded-2xl px-6 py-3 font-display font-bold"
+              className="cartoon-btn bg-emerald-500 hover:bg-emerald-400 text-white rounded-2xl px-6 py-3 font-display font-bold shadow-lg"
             >
               Hit
-            </button>
-            <button
+            </motion.button>
+            <motion.button
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
               type="button"
               onClick={() => stand()}
-              className="cartoon-btn bg-amber-400 hover:bg-amber-300 text-[#140F1D] rounded-2xl px-6 py-3 font-display font-bold"
+              className="cartoon-btn bg-amber-400 hover:bg-amber-300 text-[#140F1D] rounded-2xl px-6 py-3 font-display font-bold shadow-lg"
             >
               Stand
-            </button>
+            </motion.button>
           </div>
         )}
       </div>

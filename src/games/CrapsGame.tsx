@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { motion } from 'motion/react';
 import { soundEngine } from '../audio/soundEngine';
 import { GameShell } from '../components/GameShell';
 import { casinoStore } from '../game/store';
@@ -69,22 +70,32 @@ export function CrapsGame({ state }: { state: PlayerProgressState }) {
     >
       <div className="flex flex-col items-center justify-center py-6 gap-6">
         <div className="flex gap-4">
-          <div className="cartoon-card w-24 h-24 rounded-2xl bg-slate-900 border-4 border-amber-400 flex items-center justify-center font-display text-4xl font-bold text-amber-300">
+          <motion.div
+            animate={rolling ? { rotate: [0, 360, 720], scale: [1, 1.15, 1] } : { rotate: 0, scale: 1 }}
+            transition={{ duration: 0.8, ease: 'easeInOut' }}
+            className="cartoon-card w-24 h-24 rounded-2xl bg-slate-900 border-4 border-amber-400 flex items-center justify-center font-display text-4xl font-bold text-amber-300 shadow-xl"
+          >
             {dice[0]}
-          </div>
-          <div className="cartoon-card w-24 h-24 rounded-2xl bg-slate-900 border-4 border-amber-400 flex items-center justify-center font-display text-4xl font-bold text-amber-300">
+          </motion.div>
+          <motion.div
+            animate={rolling ? { rotate: [0, -360, -720], scale: [1, 1.15, 1] } : { rotate: 0, scale: 1 }}
+            transition={{ duration: 0.8, ease: 'easeInOut' }}
+            className="cartoon-card w-24 h-24 rounded-2xl bg-slate-900 border-4 border-amber-400 flex items-center justify-center font-display text-4xl font-bold text-amber-300 shadow-xl"
+          >
             {dice[1]}
-          </div>
+          </motion.div>
         </div>
 
         {!rolling && (
-          <button
+          <motion.button
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
             type="button"
             onClick={rollDice}
-            className="cartoon-btn bg-amber-400 hover:bg-amber-300 text-[#140F1D] rounded-2xl px-8 py-3.5 font-display text-lg font-bold"
+            className="cartoon-btn bg-amber-400 hover:bg-amber-300 text-[#140F1D] rounded-2xl px-8 py-3.5 font-display text-lg font-bold shadow-lg"
           >
             Roll Dice ({bet} Caps)
-          </button>
+          </motion.button>
         )}
       </div>
     </GameShell>

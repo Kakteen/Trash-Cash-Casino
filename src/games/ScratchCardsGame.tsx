@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import { soundEngine } from '../audio/soundEngine';
 import { GameShell } from '../components/GameShell';
 import { casinoStore } from '../game/store';
@@ -73,27 +74,43 @@ export function ScratchCardsGame({ state }: { state: PlayerProgressState }) {
       <div className="flex flex-col items-center justify-center py-6 gap-6">
         <div className="grid grid-cols-3 gap-3">
           {panels.map((icon, idx) => (
-            <button
+            <motion.button
               key={idx}
+              whileHover={{ scale: active && !scratched[idx] ? 1.05 : 1 }}
+              whileTap={{ scale: active && !scratched[idx] ? 0.95 : 1 }}
               type="button"
               onClick={() => scratchPanel(idx)}
-              className={`cartoon-btn w-24 h-32 rounded-2xl flex flex-col items-center justify-center p-3 text-center font-display font-bold text-sm ${
+              className={`cartoon-btn w-24 h-32 rounded-2xl flex flex-col items-center justify-center p-3 text-center font-display font-bold text-sm shadow-lg ${
                 scratched[idx] ? 'bg-slate-800 text-amber-300 border-amber-400' : 'bg-slate-700 text-slate-300 hover:bg-slate-600'
               }`}
             >
-              {scratched[idx] ? icon : 'SCRATCH'}
-            </button>
+              <AnimatePresence mode="wait">
+                {scratched[idx] ? (
+                  <motion.div
+                    initial={{ scale: 0, rotate: -20 }}
+                    animate={{ scale: 1, rotate: 0 }}
+                    transition={{ type: 'spring', stiffness: 400, damping: 20 }}
+                  >
+                    {icon}
+                  </motion.div>
+                ) : (
+                  <span>SCRATCH</span>
+                )}
+              </AnimatePresence>
+            </motion.button>
           ))}
         </div>
 
         {!active && (
-          <button
+          <motion.button
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
             type="button"
             onClick={buyCard}
-            className="cartoon-btn bg-amber-400 hover:bg-amber-300 text-[#140F1D] rounded-2xl px-8 py-3.5 font-display text-lg font-bold"
+            className="cartoon-btn bg-amber-400 hover:bg-amber-300 text-[#140F1D] rounded-2xl px-8 py-3.5 font-display text-lg font-bold shadow-lg"
           >
             Buy Scratch Card ({bet} Caps)
-          </button>
+          </motion.button>
         )}
       </div>
     </GameShell>

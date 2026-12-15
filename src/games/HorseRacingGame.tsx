@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import { soundEngine } from '../audio/soundEngine';
 import { GameShell } from '../components/GameShell';
 import { casinoStore } from '../game/store';
@@ -15,12 +16,12 @@ export function HorseRacingGame({ state }: { state: PlayerProgressState }) {
   });
 
   const horses = [
-    { id: 0, name: 'Rusty Speed', odds: 2.8 },
-    { id: 1, name: 'Trash Trotter', odds: 3.5 },
-    { id: 2, name: 'Cardboard Comet', odds: 4.5 },
-    { id: 3, name: 'Alley Dash', odds: 6.0 },
-    { id: 4, name: 'Gutter Galloper', odds: 10.0 },
-    { id: 5, name: 'Benny’s Hope', odds: 18.0 },
+    { id: 0, name: 'Rusty Speed', odds: 2.8, emoji: '🐎' },
+    { id: 1, name: 'Trash Trotter', odds: 3.5, emoji: '🏇' },
+    { id: 2, name: 'Cardboard Comet', odds: 4.5, emoji: '🐴' },
+    { id: 3, name: 'Alley Dash', odds: 6.0, emoji: '⚡' },
+    { id: 4, name: 'Gutter Galloper', odds: 10.0, emoji: '🐾' },
+    { id: 5, name: 'Benny’s Hope', odds: 18.0, emoji: '👑' },
   ];
 
   const startRace = () => {
@@ -57,7 +58,7 @@ export function HorseRacingGame({ state }: { state: PlayerProgressState }) {
         setStatus({ text: `${horses[winner].name} crossed first. Better luck next Derby!`, tone: 'loss' });
       }
       setRacing(false);
-    }, 2000);
+    }, 2200);
   };
 
   return (
@@ -72,35 +73,66 @@ export function HorseRacingGame({ state }: { state: PlayerProgressState }) {
       statusText={status.text}
       statusTone={status.tone}
     >
-      <div className="flex flex-col items-center justify-center py-4 gap-4">
+      <div className="flex flex-col items-center justify-center py-4 gap-6">
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 w-full max-w-lg">
           {horses.map((h) => (
-            <button
+            <motion.button
               key={h.id}
+              whileHover={{ scale: 1.04 }}
+              whileTap={{ scale: 0.96 }}
               type="button"
               disabled={racing}
               onClick={() => {
                 soundEngine.playClick();
                 setSelectedHorse(h.id);
               }}
-              className={`cartoon-btn rounded-2xl p-3 flex flex-col items-center justify-center text-center ${
+              className={`cartoon-btn rounded-2xl p-3 flex flex-col items-center justify-center text-center shadow-md ${
                 selectedHorse === h.id ? 'bg-amber-400 text-[#140F1D] border-amber-300' : 'bg-slate-800 text-slate-100 hover:bg-slate-700'
               }`}
             >
+              <span className="text-2xl mb-1">{h.emoji}</span>
               <div className="font-display font-bold text-sm">{h.name}</div>
-              <div className="text-xs font-mono-num font-semibold mt-1">{h.odds}x Payout</div>
-            </button>
+              <div className="text-xs font-mono-num font-semibold mt-0.5">{h.odds}x Payout</div>
+            </motion.button>
           ))}
         </div>
 
+        {/* Animated Running Track when racing */}
+        <AnimatePresence>
+          {racing && (
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              className="cartoon-card rounded-2xl w-full max-w-lg p-4 bg-slate-900 border-2 border-amber-400 overflow-hidden flex flex-col gap-2"
+            >
+              <div className="text-xs font-bold text-amber-300 text-center uppercase tracking-wider">Race in Progress...</div>
+              {horses.map((h, i) => (
+                <div key={h.id} className="relative h-8 bg-slate-800 rounded-xl overflow-hidden flex items-center px-3 border border-slate-700">
+                  <span className="text-xs font-bold text-slate-300 w-28 truncate">{h.name}</span>
+                  <motion.div
+                    animate={{ x: [0, 260, 220, 320] }}
+                    transition={{ duration: 2, ease: 'easeInOut', delay: i * 0.05 }}
+                    className="absolute text-xl left-28"
+                  >
+                    {h.emoji}
+                  </motion.div>
+                </div>
+              ))}
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         {!racing && (
-          <button
+          <motion.button
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
             type="button"
             onClick={startRace}
-            className="cartoon-btn bg-amber-400 hover:bg-amber-300 text-[#140F1D] rounded-2xl px-8 py-3.5 font-display text-lg font-bold mt-2"
+            className="cartoon-btn bg-amber-400 hover:bg-amber-300 text-[#140F1D] rounded-2xl px-8 py-3.5 font-display text-lg font-bold shadow-lg mt-2"
           >
             Start Derby ({bet} Caps)
-          </button>
+          </motion.button>
         )}
       </div>
     </GameShell>

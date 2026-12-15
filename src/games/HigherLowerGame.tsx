@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import { soundEngine } from '../audio/soundEngine';
 import { GameShell } from '../components/GameShell';
 import { casinoStore } from '../game/store';
@@ -15,6 +16,7 @@ export function HigherLowerGame({ state }: { state: PlayerProgressState }) {
     tone: 'neutral',
   });
   const [playing, setPlaying] = useState(false);
+  const [animatingCard, setAnimatingCard] = useState(false);
 
   const suits: Array<'♠' | '♥' | '♦' | '♣'> = ['♠', '♥', '♦', '♣'];
 
@@ -32,7 +34,8 @@ export function HigherLowerGame({ state }: { state: PlayerProgressState }) {
   };
 
   const makeGuess = (guess: 'higher' | 'lower') => {
-    if (!playing) return;
+    if (!playing || animatingCard) return;
+    setAnimatingCard(true);
     const nextCard = Math.floor(Math.random() * 11) + 2;
     const nextSuit = suits[Math.floor(Math.random() * suits.length)];
     soundEngine.playClick();
@@ -41,29 +44,32 @@ export function HigherLowerGame({ state }: { state: PlayerProgressState }) {
     const isLower = nextCard < card;
     const won = (guess === 'higher' && isHigher) || (guess === 'lower' && isLower);
 
-    if (won) {
-      const nextStreak = streak + 1;
-      setStreak(nextStreak);
-      setCard(nextCard);
-      setSuit(nextSuit);
-      soundEngine.playWin(nextStreak >= 3 ? 'big' : 'small');
-      setStatus({ text: `Card was ${cardName(nextCard)} ${nextSuit}! Correct! Streak: ${nextStreak}`, tone: 'win' });
-    } else {
-      const mult = Math.max(1, streak * 1.8);
-      const payout = Math.round(bet * mult);
-      setCard(nextCard);
-      setSuit(nextSuit);
-      if (streak > 0) {
-        casinoStore.completeRound(bet, payout);
-        soundEngine.playWin('big');
-        setStatus({ text: `Card was ${cardName(nextCard)} ${nextSuit}. Wrong guess! Cashed out at ${streak} (+${payout} Caps)`, tone: 'win' });
+    window.setTimeout(() => {
+      setAnimatingCard(false);
+      if (won) {
+        const nextStreak = streak + 1;
+        setStreak(nextStreak);
+        setCard(nextCard);
+        setSuit(nextSuit);
+        soundEngine.playWin(nextStreak >= 3 ? 'big' : 'small');
+        setStatus({ text: `Card was ${cardName(nextCard)} ${nextSuit}! Correct! Streak: ${nextStreak}`, tone: 'win' });
       } else {
-        casinoStore.completeRound(bet, 0);
-        soundEngine.playLoss();
-        setStatus({ text: `Card was ${cardName(nextCard)} ${nextSuit}. Wrong guess! Lost ${bet} Caps.`, tone: 'loss' });
+        const mult = Math.max(1, streak * 1.8);
+        const payout = Math.round(bet * mult);
+        setCard(nextCard);
+        setSuit(nextSuit);
+        if (streak > 0) {
+          casinoStore.completeRound(bet, payout);
+          soundEngine.playWin('big');
+          setStatus({ text: `Card was ${cardName(nextCard)} ${nextSuit}. Wrong guess! Cashed out at ${streak} (+${payout} Caps)`, tone: 'win' });
+        } else {
+          casinoStore.completeRound(bet, 0);
+          soundEngine.playLoss();
+          setStatus({ text: `Card was ${cardName(nextCard)} ${nextSuit}. Wrong guess! Lost ${bet} Caps.`, tone: 'loss' });
+        }
+        setPlaying(false);
       }
-      setPlaying(false);
-    }
+    }, 350);
   };
 
   const cashOut = () => {
@@ -92,57 +98,75 @@ export function HigherLowerGame({ state }: { state: PlayerProgressState }) {
       statusTone={status.tone}
     >
       <div className="flex flex-col items-center justify-center py-6 gap-6">
-        {/* Gorgeous Stylized Playing Card */}
-        <div className="cartoon-card rounded-3xl w-36 h-52 flex flex-col justify-between p-4 bg-[#F8FAFC] border-4 border-[#140F1D] shadow-2xl relative select-none">
-          <div className={`flex justify-between items-start font-display font-bold text-xl ${isRed ? 'text-rose-600' : 'text-slate-900'}`}>
-            <span>{cardName(card)}</span>
-            <span>{suit}</span>
-          </div>
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={`${card}-${suit}-${streak}`}
+            initial={{ scale: 0.8, rotateY: -90, opacity: 0 }}
+            animate={{ scale: 1, rotateY: 0, opacity: 1 }}
+            exit={{ scale: 0.8, rotateY: 90, opacity: 0 }}
+            transition={{ type: 'spring', stiffness: 300, damping: 22 }}
+            className="cartoon-card rounded-3xl w-36 h-52 flex flex-col justify-between p-4 bg-[#F8FAFC] border-4 border-[#140F1D] shadow-2xl relative select-none"
+          >
+            <div className={`flex justify-between items-start font-display font-bold text-xl ${isRed ? 'text-rose-600' : 'text-slate-900'}`}>
+              <span>{cardName(card)}</span>
+              <span>{suit}</span>
+            </div>
 
-          <div className={`self-center font-display text-6xl font-extrabold ${isRed ? 'text-rose-600' : 'text-slate-900'}`}>
-            {suit}
-          </div>
+            <div className={`self-center font-display text-6xl font-extrabold ${isRed ? 'text-rose-600' : 'text-slate-900'}`}>
+              {suit}
+            </div>
 
-          <div className={`flex justify-between items-end font-display font-bold text-xl rotate-180 ${isRed ? 'text-rose-600' : 'text-slate-900'}`}>
-            <span>{cardName(card)}</span>
-            <span>{suit}</span>
-          </div>
-        </div>
+            <div className={`flex justify-between items-end font-display font-bold text-xl rotate-180 ${isRed ? 'text-rose-600' : 'text-slate-900'}`}>
+              <span>{cardName(card)}</span>
+              <span>{suit}</span>
+            </div>
+          </motion.div>
+        </AnimatePresence>
 
         {!playing ? (
-          <button
+          <motion.button
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
             type="button"
             onClick={startGame}
             className="cartoon-btn bg-amber-400 hover:bg-amber-300 text-[#140F1D] rounded-2xl px-8 py-3.5 font-display text-lg font-bold"
           >
             Start Round ({bet} Caps)
-          </button>
+          </motion.button>
         ) : (
           <div className="flex flex-col gap-3 w-full max-w-xs">
             <div className="grid grid-cols-2 gap-3">
-              <button
+              <motion.button
+                whileHover={{ scale: 1.04 }}
+                whileTap={{ scale: 0.96 }}
                 type="button"
                 onClick={() => makeGuess('higher')}
-                className="cartoon-btn bg-emerald-500 hover:bg-emerald-400 text-white rounded-2xl py-3 font-display font-bold text-base"
+                className="cartoon-btn bg-emerald-500 hover:bg-emerald-400 text-white rounded-2xl py-3 font-display font-bold text-base shadow-lg"
               >
                 Higher ↑
-              </button>
-              <button
+              </motion.button>
+              <motion.button
+                whileHover={{ scale: 1.04 }}
+                whileTap={{ scale: 0.96 }}
                 type="button"
                 onClick={() => makeGuess('lower')}
-                className="cartoon-btn bg-rose-500 hover:bg-rose-400 text-white rounded-2xl py-3 font-display font-bold text-base"
+                className="cartoon-btn bg-rose-500 hover:bg-rose-400 text-white rounded-2xl py-3 font-display font-bold text-base shadow-lg"
               >
                 Lower ↓
-              </button>
+              </motion.button>
             </div>
             {streak > 0 && (
-              <button
+              <motion.button
+                initial={{ scale: 0.9, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                whileHover={{ scale: 1.04 }}
+                whileTap={{ scale: 0.96 }}
                 type="button"
                 onClick={cashOut}
-                className="cartoon-btn bg-amber-400 hover:bg-amber-300 text-[#140F1D] rounded-2xl py-3 font-display font-bold text-base"
+                className="cartoon-btn bg-amber-400 hover:bg-amber-300 text-[#140F1D] rounded-2xl py-3 font-display font-bold text-base shadow-lg"
               >
                 Cash Out Streak ({streak} wins)
-              </button>
+              </motion.button>
             )}
           </div>
         )}
