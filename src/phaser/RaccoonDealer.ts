@@ -197,8 +197,7 @@ export class RaccoonDealer extends Phaser.GameObjects.Container {
     this.on('pointerdown', () => {
       const res = casinoStore.registerRaccoonTap();
       if (res.triggered) {
-        this.scene.cameras.main?.shake(260, 0.01);
-        this.setMood('jackpot', '10X LUCK UNLOCKED!!');
+        this.triggerBennyJumpscare();
       } else {
         this.playTapReaction(res.tapCount);
       }
@@ -210,6 +209,63 @@ export class RaccoonDealer extends Phaser.GameObjects.Container {
     });
 
     scene.add.existing(this);
+  }
+
+  private triggerBennyJumpscare(): void {
+    if (!this.scene) return;
+    const scene = this.scene;
+    const { width, height } = scene.scale;
+
+    soundEngine.playLoss();
+    scene.cameras.main?.shake(650, 0.035);
+    scene.cameras.main?.flash(280, 255, 0, 0);
+
+    this.setMood('loss', 'Noah Du Bastard');
+    this.bodyGroup.setScale(2.35);
+    scene.tweens.add({
+      targets: this.bodyGroup,
+      scaleX: 1.9,
+      scaleY: 2.5,
+      angle: { from: -8, to: 8 },
+      duration: 85,
+      yoyo: true,
+      repeat: 4,
+      onComplete: () => {
+        if (this.bodyGroup?.scene) {
+          scene.tweens.add({
+            targets: this.bodyGroup,
+            scale: 1,
+            angle: 0,
+            duration: 220,
+            ease: 'Back.easeOut',
+          });
+        }
+      },
+    });
+
+    const flash = scene.add.rectangle(width / 2, height / 2, width, height, 0x8b0000, 0.88)
+      .setScrollFactor(0)
+      .setDepth(10000);
+    const title = scene.add.text(width / 2, height / 2, 'NOAH DU BASTARD', {
+      fontFamily: '"Fredoka", sans-serif',
+      fontSize: width < 600 ? '34px' : '64px',
+      fontStyle: 'bold',
+      color: '#ffffff',
+      stroke: '#250000',
+      strokeThickness: 10,
+      align: 'center',
+    }).setOrigin(0.5).setScrollFactor(0).setDepth(10001);
+
+    scene.tweens.add({
+      targets: [flash, title],
+      alpha: { from: 1, to: 0 },
+      duration: 1450,
+      delay: 250,
+      onComplete: () => {
+        flash.destroy();
+        title.destroy();
+      },
+    });
   }
 
   private setLuckAura(active: boolean): void {
