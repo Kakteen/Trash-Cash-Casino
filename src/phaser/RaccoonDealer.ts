@@ -214,56 +214,119 @@ export class RaccoonDealer extends Phaser.GameObjects.Container {
   private triggerBennyJumpscare(): void {
     if (!this.scene) return;
     const scene = this.scene;
+    const camera = scene.cameras.main;
     const { width, height } = scene.scale;
 
+    // Kill the friendly idle animation and hit the player with a sudden full-screen scare.
+    scene.tweens.killTweensOf(this.bodyGroup);
+    if (this.idleTween) {
+      this.idleTween.stop();
+      this.idleTween = null;
+    }
     soundEngine.playLoss();
-    scene.cameras.main?.shake(650, 0.035);
-    scene.cameras.main?.flash(280, 255, 0, 0);
+    camera?.shake(1150, 0.055);
+    camera?.flash(180, 255, 255, 255);
+    if (camera) {
+      scene.tweens.add({
+        targets: camera,
+        zoom: 1.65,
+        duration: 180,
+        yoyo: true,
+        hold: 650,
+        ease: 'Cubic.easeIn',
+      });
+    }
 
-    this.setMood('loss', 'Noah Du Bastard');
-    this.bodyGroup.setScale(2.35);
+    this.drawExpression('loss');
+    this.bodyGroup.setScale(2.6);
     scene.tweens.add({
       targets: this.bodyGroup,
-      scaleX: 1.9,
-      scaleY: 2.5,
-      angle: { from: -8, to: 8 },
-      duration: 85,
+      scaleX: { from: 2.6, to: 2.15 },
+      scaleY: { from: 2.6, to: 2.9 },
+      angle: { from: -13, to: 13 },
+      duration: 55,
       yoyo: true,
-      repeat: 4,
-      onComplete: () => {
-        if (this.bodyGroup?.scene) {
-          scene.tweens.add({
-            targets: this.bodyGroup,
-            scale: 1,
-            angle: 0,
-            duration: 220,
-            ease: 'Back.easeOut',
-          });
-        }
-      },
+      repeat: 8,
     });
 
-    const flash = scene.add.rectangle(width / 2, height / 2, width, height, 0x8b0000, 0.88)
+    const darkness = scene.add.rectangle(0, 0, width, height, 0x050008, 0.96)
+      .setOrigin(0)
       .setScrollFactor(0)
       .setDepth(10000);
-    const title = scene.add.text(width / 2, height / 2, 'NOAH DU BASTARD', {
-      fontFamily: '"Fredoka", sans-serif',
-      fontSize: width < 600 ? '34px' : '64px',
-      fontStyle: 'bold',
-      color: '#ffffff',
-      stroke: '#250000',
-      strokeThickness: 10,
-      align: 'center',
-    }).setOrigin(0.5).setScrollFactor(0).setDepth(10001);
+    const red = scene.add.rectangle(0, 0, width, height, 0x9f001b, 0.0)
+      .setOrigin(0)
+      .setScrollFactor(0)
+      .setDepth(10001);
+    const face = scene.add.graphics().setScrollFactor(0).setDepth(10002);
+    face.fillStyle(0x16000b, 1);
+    face.lineStyle(18, 0xff163d, 1);
+    face.fillEllipse(width / 2, height / 2, width * 0.88, height * 1.08);
+    face.strokeEllipse(width / 2, height / 2, width * 0.88, height * 1.08);
+    face.fillStyle(0xffffff, 1);
+    face.fillEllipse(width * 0.35, height * 0.43, width * 0.19, height * 0.13);
+    face.fillEllipse(width * 0.65, height * 0.43, width * 0.19, height * 0.13);
+    face.fillStyle(0xff002e, 1);
+    face.fillEllipse(width * 0.35, height * 0.43, width * 0.105, height * 0.105);
+    face.fillEllipse(width * 0.65, height * 0.43, width * 0.105, height * 0.105);
+    face.fillStyle(0x050008, 1);
+    face.fillEllipse(width * 0.35, height * 0.43, width * 0.045, height * 0.09);
+    face.fillEllipse(width * 0.65, height * 0.43, width * 0.045, height * 0.09);
+    face.fillStyle(0x050008, 1);
+    face.fillPoints([
+      { x: width * 0.27, y: height * 0.62 },
+      { x: width * 0.73, y: height * 0.62 },
+      { x: width * 0.68, y: height * 0.88 },
+      { x: width * 0.59, y: height * 0.78 },
+      { x: width * 0.52, y: height * 0.9 },
+      { x: width * 0.44, y: height * 0.78 },
+      { x: width * 0.34, y: height * 0.88 },
+    ], true);
+    face.lineStyle(9, 0xffffff, 1);
+    for (let i = 0; i < 7; i += 1) {
+      const x = width * (0.32 + i * 0.06);
+      face.lineBetween(x, height * 0.64, x + 5, height * (i % 2 ? 0.75 : 0.72));
+    }
 
+    face.setScale(0.08);
+    face.setAlpha(0);
     scene.tweens.add({
-      targets: [flash, title],
-      alpha: { from: 1, to: 0 },
-      duration: 1450,
-      delay: 250,
+      targets: [darkness, face],
+      alpha: 1,
+      duration: 90,
+      ease: 'Linear',
+    });
+    scene.tweens.add({
+      targets: face,
+      scale: 1.12,
+      duration: 210,
+      ease: 'Back.easeIn',
+    });
+
+    // Brief red strobe, then leave the player looking at the normal game again.
+    scene.tweens.add({
+      targets: red,
+      alpha: { from: 0.72, to: 0 },
+      duration: 110,
+      yoyo: true,
+      repeat: 5,
       onComplete: () => {
-        flash.destroy();
-        title.destroy();
+        scene.tweens.add({
+          targets: [darkness, face],
+          alpha: 0,
+          duration: 280,
+          delay: 120,
+          onComplete: () => {
+            darkness.destroy();
+            red.destroy();
+            face.destroy();
+            if (camera) camera.setZoom(1);
+            if (this.bodyGroup?.scene) {
+              this.bodyGroup.setScale(1);
+              this.bodyGroup.setAngle(0);
+              this.startIdleAnimations();
+            }
+          },
+        });
       },
     });
   }
