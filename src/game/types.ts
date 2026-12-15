@@ -54,6 +54,7 @@ export interface PlayerProgressState {
   frenzyMeter: number; // 0 to 100
   frenzyEndsAt: number; // epoch ms, 0 if inactive
   luckBoostEndsAt: number; // epoch ms, 0 if inactive
+  luckMultiplierOverride?: number; // optional permanent challenge modifier
   lastDailyBonusAt: number; // epoch ms, 0 if never claimed
   unlockedAchievements: string[];
   stats: PlayerStats;

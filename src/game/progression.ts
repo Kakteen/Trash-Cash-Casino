@@ -50,6 +50,16 @@ export function getCapLuckProfile(caps: number, luckMultiplier = 1): CapLuckProf
     baseRtpTarget = 0.55;
   }
 
+  if (safeLuck < 0) {
+    return {
+      caps: Math.round(safeCaps),
+      rtpTarget: Math.round(baseRtpTarget * safeLuck * 1000) / 1000,
+      heat: 1,
+      tierLabel: '-100x Benny\'s Curse',
+      tone: 'rose',
+    };
+  }
+
   if (safeLuck > 1) {
     return {
       caps: Math.round(safeCaps),
@@ -419,6 +429,7 @@ export function createDefaultState(): PlayerProgressState {
     frenzyMeter: 0,
     frenzyEndsAt: 0,
     luckBoostEndsAt: 0,
+    luckMultiplierOverride: 1,
     lastDailyBonusAt: 0,
     unlockedAchievements: [],
     stats: {
@@ -462,6 +473,9 @@ export function getRaccoonLuckRemainingMs(state: PlayerProgressState, nowMs: num
 }
 
 export function getActiveLuckMultiplier(state: PlayerProgressState, nowMs: number): number {
+  if (typeof state.luckMultiplierOverride === 'number' && state.luckMultiplierOverride < 0) {
+    return state.luckMultiplierOverride;
+  }
   return isRaccoonLuckActive(state, nowMs) ? RACCOON_LUCK_MULTIPLIER : 1;
 }
 
@@ -775,6 +789,7 @@ export function sanitizeLoadedState(raw: unknown): PlayerProgressState {
     frenzyMeter: Math.min(100, Math.round(num(obj.frenzyMeter, def.frenzyMeter, 0))),
     frenzyEndsAt: num(obj.frenzyEndsAt, 0, 0),
     luckBoostEndsAt: num(obj.luckBoostEndsAt, 0, 0),
+    luckMultiplierOverride: typeof obj.luckMultiplierOverride === 'number' && Number.isFinite(obj.luckMultiplierOverride) ? obj.luckMultiplierOverride : 1,
     lastDailyBonusAt: num(obj.lastDailyBonusAt, 0, 0),
     unlockedAchievements: Array.isArray(obj.unlockedAchievements)
       ? obj.unlockedAchievements.filter((x): x is string => typeof x === 'string')
