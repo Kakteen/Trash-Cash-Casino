@@ -50,6 +50,16 @@ export function getCapLuckProfile(caps: number, luckMultiplier = 1): CapLuckProf
     baseRtpTarget = 0.55;
   }
 
+  if (safeLuck < 0) {
+    return {
+      caps: Math.round(safeCaps),
+      rtpTarget: Math.round(baseRtpTarget * safeLuck * 1000) / 1000,
+      heat: 1,
+      tierLabel: '-100x Benny\'s Curse',
+      tone: 'rose',
+    };
+  }
+
   if (safeLuck > 1) {
     return {
       caps: Math.round(safeCaps),
