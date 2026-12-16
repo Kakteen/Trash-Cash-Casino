@@ -39,7 +39,6 @@ export function BetSelector({
   const [isEditingCaps, setIsEditingCaps] = useState(false);
   const [capsInput, setCapsInput] = useState<string>(() => String(Math.max(0, Math.round(bet))));
 
-  // Keep slider percentage in sync when bet or caps change externally
   useEffect(() => {
     if (safeCaps <= 0) {
       setSliderPct(0);
@@ -53,12 +52,19 @@ export function BetSelector({
     }
   }, [bet, safeCaps, sliderPct, activePreset]);
 
-  // Keep direct caps text field synced when not actively typing
   useEffect(() => {
     if (!isEditingCaps) {
       setCapsInput(String(Math.max(0, Math.round(bet))));
     }
   }, [bet, isEditingCaps]);
+
+  const applyBet = (nextAmount: number) => {
+    if (disabled || safeCaps <= 0) return;
+    const clamped = Math.max(1, Math.min(safeCaps, Math.round(nextAmount)));
+    setActivePreset(null);
+    setSliderPct(Math.max(1, computeBetPercent(clamped, safeCaps)));
+    onChangeBet(clamped);
+  };
 
   const handlePresetClick = (pct: number) => {
     if (disabled || safeCaps <= 0) return;
@@ -148,14 +154,14 @@ export function BetSelector({
   return (
     <div
       className={`${
-        compact ? 'flex flex-col gap-1.5 w-full' : 'cartoon-card rounded-2xl px-3 py-2.5 flex flex-col gap-2'
+        compact ? 'flex flex-col gap-1.5 w-full' : 'cartoon-card rounded-2xl px-3.5 py-2.5 flex flex-col gap-2'
       } ${!compact && allInSelected ? 'ring-2 ring-rose-400' : ''}`}
     >
       {/* Top Row: Current Bet Summary + Percentage Presets + All In */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 text-xs font-bold text-slate-300 shrink-0">
           <BottleCapIcon className="w-4 h-4 shrink-0" />
-          <span>Bet:</span>
+          <span>Wager:</span>
           <span className="font-mono-num text-amber-300 text-sm">
             {bet.toLocaleString()} Caps
           </span>
@@ -163,8 +169,8 @@ export function BetSelector({
             ({fillPct}%)
           </span>
           {allInSelected && (
-            <span className="bg-rose-500 text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded-md border border-[#140F1D]">
-              ALL IN
+            <span className="text-rose-400 text-[11px] font-extrabold uppercase tracking-wider">
+              · ALL IN
             </span>
           )}
         </div>
@@ -185,7 +191,7 @@ export function BetSelector({
                 onClick={() => handlePresetClick(pct)}
                 aria-label={`Bet ${pct}% (${pctCaps.toLocaleString()} Caps)`}
                 title={`${pct}% = ${pctCaps.toLocaleString()} Caps`}
-                className={`cartoon-btn rounded-xl px-2.5 py-1 min-h-[36px] font-mono-num text-xs font-bold ${
+                className={`cartoon-btn rounded-xl px-2.5 py-1 min-h-[40px] font-mono-num text-xs font-bold ${
                   active
                     ? 'bg-amber-400 text-[#140F1D]'
                     : 'bg-slate-800 hover:bg-slate-700 text-slate-100 disabled:opacity-45'
@@ -201,7 +207,7 @@ export function BetSelector({
             disabled={disabled || allInAmount <= 0}
             onClick={handleAllIn}
             aria-label={`Go All In with ${allInAmount} Bottle Caps`}
-            className={`cartoon-btn rounded-xl px-3 py-1 min-h-[36px] text-xs font-extrabold uppercase flex items-center gap-1 whitespace-nowrap ${
+            className={`cartoon-btn rounded-xl px-3 py-1 min-h-[40px] text-xs font-extrabold uppercase flex items-center gap-1 whitespace-nowrap ${
               allInSelected
                 ? 'bg-gradient-to-r from-rose-500 to-amber-400 text-[#140F1D] ring-2 ring-yellow-200'
                 : 'bg-rose-600 hover:bg-rose-500 text-white disabled:opacity-45'
@@ -213,9 +219,9 @@ export function BetSelector({
         </div>
       </div>
 
-      {/* Bottom Row: Percentage Slider + Direct Caps Input */}
-      <div className="flex items-center gap-2.5">
-        <div className="flex items-center gap-2 flex-1 min-w-0">
+      {/* Bottom Row: Percentage Slider + Quick Halve/Double + Direct Caps Input */}
+      <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
+        <div className="flex items-center gap-2 flex-1 min-w-[140px]">
           <input
             type="range"
             min={1}
@@ -229,32 +235,58 @@ export function BetSelector({
             style={{ background: sliderTrackBackground }}
             className="alley-slider flex-1 min-w-[90px]"
           />
-          <span className="font-mono-num text-xs font-extrabold text-amber-300 bg-slate-900 border-2 border-[#140F1D] rounded-lg px-2 py-1 min-w-[46px] text-center shrink-0">
+          <span className="font-mono-num text-xs font-extrabold text-amber-300 min-w-[40px] text-right shrink-0">
             {fillPct}%
           </span>
         </div>
 
-        {/* Direct Caps Input next to Slider */}
-        <label className="flex items-center gap-1.5 bg-slate-900 border-2 border-[#140F1D] rounded-xl px-2.5 py-1 focus-within:ring-2 focus-within:ring-amber-400 shrink-0">
-          <BottleCapIcon className="w-3.5 h-3.5 shrink-0" />
-          <input
-            type="text"
-            inputMode="numeric"
-            pattern="[0-9]*"
-            disabled={disabled || safeCaps <= 0}
-            value={capsInput}
-            onFocus={(e) => {
-              setIsEditingCaps(true);
-              e.currentTarget.select();
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            disabled={disabled || safeCaps <= 0 || bet <= 1}
+            onClick={() => {
+              soundEngine.playClick();
+              applyBet(Math.floor(bet / 2));
             }}
-            onChange={handleCapsInputChange}
-            onBlur={commitCapsInput}
-            onKeyDown={handleCapsKeyDown}
-            aria-label="Bet amount in Bottle Caps"
-            className="w-16 sm:w-20 bg-transparent text-amber-300 font-mono-num text-xs sm:text-sm font-bold text-right focus:outline-none disabled:opacity-50"
-          />
-          <span className="text-[11px] font-bold text-slate-400 select-none">Caps</span>
-        </label>
+            aria-label="Halve bet"
+            className="cartoon-btn bg-slate-800 hover:bg-slate-700 text-slate-100 rounded-xl px-2.5 py-1 min-h-[40px] font-mono-num text-xs font-bold"
+          >
+            1/2x
+          </button>
+          <button
+            type="button"
+            disabled={disabled || safeCaps <= 0 || bet >= safeCaps}
+            onClick={() => {
+              soundEngine.playClick();
+              applyBet(bet * 2);
+            }}
+            aria-label="Double bet"
+            className="cartoon-btn bg-slate-800 hover:bg-slate-700 text-slate-100 rounded-xl px-2.5 py-1 min-h-[40px] font-mono-num text-xs font-bold"
+          >
+            2x
+          </button>
+
+          <label className="flex items-center gap-1.5 bg-slate-900 border-2 border-[#140F1D] rounded-xl px-2.5 py-1 min-h-[40px] focus-within:ring-2 focus-within:ring-amber-400 shrink-0">
+            <BottleCapIcon className="w-3.5 h-3.5 shrink-0" />
+            <input
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              disabled={disabled || safeCaps <= 0}
+              value={capsInput}
+              onFocus={(e) => {
+                setIsEditingCaps(true);
+                e.currentTarget.select();
+              }}
+              onChange={handleCapsInputChange}
+              onBlur={commitCapsInput}
+              onKeyDown={handleCapsKeyDown}
+              aria-label="Bet amount in Bottle Caps"
+              className="w-14 sm:w-20 bg-transparent text-amber-300 font-mono-num text-xs sm:text-sm font-bold text-right focus:outline-none disabled:opacity-50"
+            />
+            <span className="text-[11px] font-bold text-slate-400 select-none">Caps</span>
+          </label>
+        </div>
       </div>
     </div>
   );

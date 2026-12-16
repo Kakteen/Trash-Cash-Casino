@@ -21,12 +21,26 @@ export function ClawMachineGame({ state }: { state: PlayerProgressState }) {
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const clawXRef = useRef(50);
+  const timersRef = useRef<number[]>([]);
+  const pendingDropRef = useRef<{ wager: number; payout: number } | null>(null);
   const animRef = useRef<{
     phase: 'aim' | 'dropping' | 'rising';
     startedAt: number;
     caughtId: string | null;
     caughtColor: string;
   }>({ phase: 'aim', startedAt: 0, caughtId: null, caughtColor: '#FACC15' });
+
+  useEffect(() => {
+    return () => {
+      for (const id of timersRef.current) window.clearTimeout(id);
+      timersRef.current = [];
+      const pending = pendingDropRef.current;
+      if (pending) {
+        pendingDropRef.current = null;
+        casinoStore.completeRound(pending.wager, pending.payout);
+      }
+    };
+  }, []);
 
   const moveClaw = (delta: number) => {
     if (phase !== 'aim') return;
@@ -182,6 +196,7 @@ export function ClawMachineGame({ state }: { state: PlayerProgressState }) {
       return;
     }
 
+    const lockedWager = bet;
     soundEngine.playReelTick(2);
     const res = resolveClawDrop(
       clawXRef.current,
@@ -189,6 +204,10 @@ export function ClawMachineGame({ state }: { state: PlayerProgressState }) {
       preBetCaps,
       casinoStore.getLuckMultiplier(),
     );
+    const frenzy = casinoStore.getMultiplier();
+    const payout = res.caught ? Math.round(lockedWager * res.multiplier * frenzy) : 0;
+    pendingDropRef.current = { wager: lockedWager, payout };
+
     setPhase('dropping');
     animRef.current = {
       phase: 'dropping',
@@ -203,7 +222,7 @@ export function ClawMachineGame({ state }: { state: PlayerProgressState }) {
       tone: 'neutral',
     });
 
-    window.setTimeout(() => {
+    const t1 = window.setTimeout(() => {
       soundEngine.playReelStop(1);
       animRef.current = {
         phase: 'rising',
@@ -214,7 +233,7 @@ export function ClawMachineGame({ state }: { state: PlayerProgressState }) {
       setPhase('rising');
     }, 1180);
 
-    window.setTimeout(() => {
+    const t2 = window.setTimeout(() => {
       animRef.current = {
         phase: 'aim',
         startedAt: 0,
@@ -223,9 +242,8 @@ export function ClawMachineGame({ state }: { state: PlayerProgressState }) {
       };
       setPhase('aim');
 
-      const frenzy = casinoStore.getMultiplier();
-      const payout = res.caught ? Math.round(bet * res.multiplier * frenzy) : 0;
-      casinoStore.completeRound(bet, payout);
+      pendingDropRef.current = null;
+      casinoStore.completeRound(lockedWager, payout);
 
       if (res.caught && res.targetPrize) {
         soundEngine.playWin(res.multiplier >= 5 ? 'jackpot' : 'big');
@@ -253,11 +271,13 @@ export function ClawMachineGame({ state }: { state: PlayerProgressState }) {
         });
       }
     }, 2450);
+    timersRef.current.push(t1, t2);
   };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (document.querySelector('[role="dialog"]')) return;
       if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') {
         e.preventDefault();
         moveClaw(-5);

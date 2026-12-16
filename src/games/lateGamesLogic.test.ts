@@ -3,30 +3,58 @@ import test from 'node:test';
 import {
   CLAW_PRIZES,
   COIN_MAX_STREAK,
+  DERBY_HORSES,
+  KENO_DRAW_COUNT,
+  KENO_PAYTABLES,
+  KENO_POOL_SIZE,
   PLINKO_MULTIPLIERS,
+  RAT_RACERS,
   ROULETTE_WHEEL_ORDER,
+  SCRATCH_WIN_TIERS,
   SNAIL_RACERS,
+  computeCoinPusherRtpPercent,
   computePalaceBaseRtpPercent,
   computePlinkoRtpPercent,
+  computeScratchRtpPercent,
   computeSnailWinRtpPercent,
   computeWheelRtpPercent,
+  createBlackjackDeck,
   createShuffledDeck,
+  drawKenoNumbers,
   dropPlinkoBall,
+  evaluateBlackjackHand,
+  evaluateDerbyBet,
+  evaluateFieldBet,
+  evaluateKenoTicket,
+  evaluateRatRaceBet,
   evaluateRouletteBet,
   evaluateSnailBet,
   evaluateVideoPokerHand,
   flipCoin,
+  formatAceLowRank,
   generateMinesBoard,
+  generateScratchTicket,
   getCoinStreakMultiplier,
   getCoinWinProbability,
   getCrashInstantDropProb,
+  getEffectiveDerbyMultipliers,
+  getEffectiveRatMultipliers,
+  getHigherLowerStepMultiplier,
   getMinesCountForBet,
   getMinesMultiplier,
   getRouletteColor,
   getRouletteOddsSummary,
   isJacksOrBetterEnabled,
+  playBaccaratHand,
+  resolveBlackjackRound,
   resolveClawDrop,
+  resolveHigherLowerStep,
+  rollCrapsDice,
+  rollSicBo,
+  sampleCoinPusherDrop,
   sampleCrashPoint,
+  sampleDerbyRaceOrder,
+  sampleRatRaceOrder,
   sampleSnailRaceOrder,
   spinPalaceSlots,
   spinRouletteWheel,
@@ -264,3 +292,175 @@ test('10x Raccoon Luck boosts odds across coin flip and late games', () => {
   const luckyClaw = resolveClawDrop(50, () => 0.5, 500, 10);
   assert.ok(luckyClaw.grabChance > normalClaw.grabChance * 5);
 });
+
+test('higher or lower handles full 1..13 deck, tie push, bust zeroing, and dynamic step odds', () => {
+  assert.equal(formatAceLowRank(1), 'A');
+  assert.equal(formatAceLowRank(13), 'K');
+  // Higher from 10 (only J/Q/K = 3/12) pays much more than Higher from 4 (9/12)
+  const risky = getHigherLowerStepMultiplier(10, 'higher', 500);
+  const safe = getHigherLowerStepMultiplier(4, 'higher', 500);
+  assert.ok(risky > safe * 2);
+
+  // Equal rank = tie push preserving multiplier
+  const tie = resolveHigherLowerStep({
+    currentCard: { rank: 7, suit: 'spades' },
+    guess: 'higher',
+    currentMultiplier: 2.4,
+    rng: () => 0.48, // floor(0.48*13)+1 = 7
+  });
+  assert.equal(tie.outcome, 'tie');
+  assert.equal(tie.nextMultiplier, 2.4);
+
+  // Wrong guess = bust with 0 multiplier
+  const bust = resolveHigherLowerStep({
+    currentCard: { rank: 7, suit: 'spades' },
+    guess: 'higher',
+    currentMultiplier: 3.0,
+    rng: () => 0.1, // rank 2
+  });
+  assert.equal(bust.outcome, 'bust');
+  assert.equal(bust.nextMultiplier, 0);
+});
+
+test('alley scratchers keeps balanced ~92% base RTP and valid 6-panel tickets', () => {
+  const baseRtp = computeScratchRtpPercent();
+  assert.ok(baseRtp > 88 && baseRtp < 96, `Expected ~92% scratch RTP, got ${baseRtp}`);
+  assert.ok(computeScratchRtpPercent(50) > computeScratchRtpPercent(9000));
+  assert.ok(computeScratchRtpPercent(500, 10) > computeScratchRtpPercent(500, 1) * 2);
+
+  const winTicket = generateScratchTicket(() => 0.0);
+  assert.equal(winTicket.panels.length, 6);
+  assert.ok(winTicket.matchedTier !== null);
+  assert.equal(winTicket.multiplier, SCRATCH_WIN_TIERS[0].multiplier);
+
+  const loseTicket = generateScratchTicket(() => 0.99);
+  assert.equal(loseTicket.panels.length, 6);
+  assert.equal(loseTicket.matchedTier, null);
+  assert.equal(loseTicket.multiplier, 0);
+});
+
+test('back-alley derby & sewer rat race have balanced ~92% base EV and evaluate Win/Place', () => {
+  for (const h of DERBY_HORSES) {
+    const ev = (h.weight / 100) * h.winMultiplier;
+    assert.ok(ev > 0.88 && ev < 0.97, `Expected ~92% EV for ${h.name}, got ${ev}`);
+  }
+  for (const r of RAT_RACERS) {
+    const ev = (r.weight / 100) * r.winMultiplier;
+    assert.ok(ev > 0.88 && ev < 0.97, `Expected ~92% EV for ${r.name}, got ${ev}`);
+  }
+
+  const horseOrder = sampleDerbyRaceOrder(() => 0.25, 500);
+  assert.equal(new Set(horseOrder).size, DERBY_HORSES.length);
+  const horseWin = evaluateDerbyBet({
+    horseId: horseOrder[0],
+    betType: 'win',
+    finishOrder: horseOrder,
+    wager: 20,
+    bankrollCaps: 500,
+  });
+  assert.equal(horseWin.won, true);
+  assert.ok(horseWin.payout > 20);
+  assert.ok(
+    getEffectiveDerbyMultipliers(DERBY_HORSES[0], 50).winMultiplier >=
+      getEffectiveDerbyMultipliers(DERBY_HORSES[0], 9000).winMultiplier,
+  );
+
+  const ratOrder = sampleRatRaceOrder(() => 0.25, 500);
+  assert.equal(new Set(ratOrder).size, RAT_RACERS.length);
+  const ratPlace = evaluateRatRaceBet({
+    ratId: ratOrder[1],
+    betType: 'place',
+    finishOrder: ratOrder,
+    wager: 20,
+    frenzyMultiplier: 2,
+    bankrollCaps: 500,
+  });
+  assert.equal(ratPlace.won, true);
+  assert.ok(ratPlace.payout >= 40);
+  assert.ok(
+    getEffectiveRatMultipliers(RAT_RACERS[0], 50).winMultiplier >=
+      getEffectiveRatMultipliers(RAT_RACERS[0], 9000).winMultiplier,
+  );
+});
+
+test('raccoon blackjack evaluates soft aces, natural blackjack ties, and 3:2 payouts', () => {
+  const deck = createBlackjackDeck(() => 0.42);
+  assert.equal(deck.length, 52);
+
+  const soft18 = evaluateBlackjackHand([
+    { rank: 1, suit: 'spades' },
+    { rank: 7, suit: 'hearts' },
+  ]);
+  assert.equal(soft18.total, 18);
+  assert.equal(soft18.soft, true);
+
+  const naturalPush = resolveBlackjackRound({
+    playerHand: [
+      { rank: 1, suit: 'spades' },
+      { rank: 13, suit: 'spades' },
+    ],
+    dealerHand: [
+      { rank: 1, suit: 'hearts' },
+      { rank: 12, suit: 'hearts' },
+    ],
+    wager: 50,
+  });
+  assert.equal(naturalPush.outcome, 'push');
+  assert.equal(naturalPush.payout, 50);
+
+  const naturalWin = resolveBlackjackRound({
+    playerHand: [
+      { rank: 1, suit: 'spades' },
+      { rank: 13, suit: 'spades' },
+    ],
+    dealerHand: [
+      { rank: 10, suit: 'hearts' },
+      { rank: 9, suit: 'hearts' },
+    ],
+    wager: 50,
+  });
+  assert.equal(naturalWin.outcome, 'blackjack');
+  assert.equal(naturalWin.payout, 125);
+});
+
+test('craps, keno, baccarat, sic bo, and coin pusher enforce balanced math and rules', () => {
+  const rolled = rollCrapsDice(() => 0.5);
+  assert.ok(rolled.d1 >= 1 && rolled.d1 <= 6 && rolled.d2 >= 1 && rolled.d2 <= 6);
+  assert.equal(evaluateFieldBet(2).multiplier, 3);
+  assert.equal(evaluateFieldBet(12).multiplier, 3.5);
+  assert.equal(evaluateFieldBet(7).won, false);
+
+  const drawn = drawKenoNumbers([1, 2, 3, 4, 5], () => 0.35);
+  assert.equal(drawn.length, KENO_DRAW_COUNT);
+  assert.equal(new Set(drawn).size, KENO_DRAW_COUNT);
+  assert.ok(drawn.every((n) => n >= 1 && n <= KENO_POOL_SIZE));
+  const kenoRes = evaluateKenoTicket({
+    selectedNumbers: [1, 2, 3, 4, 5],
+    drawnNumbers: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+    wager: 10,
+  });
+  assert.equal(kenoRes.multiplier, KENO_PAYTABLES[5][5]);
+  assert.equal(kenoRes.payout, 500);
+
+  const bacc = playBaccaratHand('player', () => 0.41);
+  assert.ok(bacc.playerCards.length >= 2 && bacc.playerCards.length <= 3);
+  assert.ok(bacc.bankerCards.length >= 2 && bacc.bankerCards.length <= 3);
+  if (bacc.winner === 'tie') assert.equal(bacc.multiplier, 1);
+
+  const sbTriple = rollSicBo('any-triple', () => 0.0);
+  assert.equal(sbTriple.isTriple, true);
+  assert.equal(sbTriple.won, true);
+  assert.equal(sbTriple.multiplier, 32);
+
+  const sbEvenLossOnTriple = rollSicBo('small', () => 0.0);
+  assert.equal(sbEvenLossOnTriple.isTriple, true);
+  assert.equal(sbEvenLossOnTriple.won, false);
+
+  const pusherBaseRtp = computeCoinPusherRtpPercent();
+  assert.ok(pusherBaseRtp > 88 && pusherBaseRtp < 96, `Expected ~92% pusher RTP, got ${pusherBaseRtp}`);
+  assert.ok(computeCoinPusherRtpPercent(500, 10) > computeCoinPusherRtpPercent(500, 1));
+  const megaDrop = sampleCoinPusherDrop('center', () => 0.0);
+  assert.equal(megaDrop.tier, 'mega');
+  assert.equal(megaDrop.multiplier, 5);
+});
+

@@ -295,6 +295,7 @@ export function PlinkoGame({ state }: { state: PlayerProgressState }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (document.querySelector('[role="dialog"]')) return;
       if (e.key === ' ' || e.key === 'Enter') {
         e.preventDefault();
         handleDrop();

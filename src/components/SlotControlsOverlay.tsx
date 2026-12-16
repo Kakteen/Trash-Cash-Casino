@@ -59,9 +59,10 @@ export function SlotControlsOverlay({ state, onOpenRules }: SlotControlsOverlayP
         {/* Status / Outcome Line */}
         <div className="flex items-center justify-between gap-2 text-xs sm:text-sm">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="text-[11px] font-bold text-amber-200 bg-slate-900 border border-[#140F1D] rounded-lg px-2 py-0.5 shrink-0">
+            <span className="text-xs font-extrabold text-amber-300 shrink-0">
               {luck.tierLabel}
             </span>
+            <span className="text-slate-500 shrink-0">·</span>
             <p aria-live="polite" className="font-semibold text-slate-200 truncate">
               {snap.spinning ? 'Reels spinning...' : snap.lastSummary}
             </p>
@@ -72,7 +73,7 @@ export function SlotControlsOverlay({ state, onOpenRules }: SlotControlsOverlayP
               soundEngine.playClick();
               onOpenRules();
             }}
-            className="cartoon-btn bg-slate-800 hover:bg-slate-700 text-amber-300 rounded-xl px-2.5 py-1.5 min-h-[38px] text-xs font-bold flex items-center gap-1.5 shrink-0 whitespace-nowrap"
+            className="cartoon-btn bg-slate-800 hover:bg-slate-700 text-amber-300 rounded-xl px-3 py-1.5 min-h-[40px] text-xs font-bold flex items-center gap-1.5 shrink-0 whitespace-nowrap"
           >
             <BookOpen className="w-4 h-4" />
             <span>Rules &amp; Odds</span>

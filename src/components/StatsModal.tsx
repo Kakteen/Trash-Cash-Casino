@@ -1,4 +1,5 @@
-import { CheckCircle2, Trophy, Volume2, VolumeX, X } from 'lucide-react';
+import { useState } from 'react';
+import { CheckCircle2, RotateCcw, Trophy, Volume2, VolumeX, X } from 'lucide-react';
 import { soundEngine } from '../audio/soundEngine';
 import {
   ACHIEVEMENTS,
@@ -19,6 +20,8 @@ interface StatsModalProps {
 }
 
 export function StatsModal({ open, state, onClose }: StatsModalProps) {
+  const [confirmReset, setConfirmReset] = useState(false);
+
   if (!open) return null;
 
   const { stats } = state;
@@ -36,7 +39,10 @@ export function StatsModal({ open, state, onClose }: StatsModalProps) {
       aria-labelledby="stats-modal-title"
       className="pointer-events-auto fixed inset-0 z-40 bg-black/75 flex items-center justify-center p-3 sm:p-6"
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) {
+          setConfirmReset(false);
+          onClose();
+        }
       }}
     >
       <div className="cartoon-panel rounded-3xl w-full max-w-[780px] max-h-[88vh] flex flex-col overflow-hidden">
@@ -56,6 +62,7 @@ export function StatsModal({ open, state, onClose }: StatsModalProps) {
             type="button"
             onClick={() => {
               soundEngine.playClick();
+              setConfirmReset(false);
               onClose();
             }}
             aria-label="Close Stats and Achievements"
@@ -66,7 +73,7 @@ export function StatsModal({ open, state, onClose }: StatsModalProps) {
         </div>
 
         <div className="alley-scroll overflow-y-auto p-5 space-y-6">
-          {/* Audio Volume Controls (helpful on mobile portrait too) */}
+          {/* Audio Volume Controls */}
           <section className="cartoon-card rounded-2xl p-3.5 flex items-center justify-between gap-4">
             <div className="flex items-center gap-2.5">
               <button
@@ -115,11 +122,11 @@ export function StatsModal({ open, state, onClose }: StatsModalProps) {
               { label: 'Jackpot Pool', value: `${state.progressiveJackpot.toLocaleString()} Caps` },
               {
                 label: 'Zero-Cap Busts',
-                value: `${stats.bailoutsClaimed}/${MAX_BAILOUTS_BEFORE_WIPE} (Wipe at ${MAX_BAILOUTS_BEFORE_WIPE})`,
+                value: `${stats.bailoutsClaimed}/${MAX_BAILOUTS_BEFORE_WIPE}`,
               },
               {
                 label: 'Alley Odds Tier',
-                value: `${luck.tierLabel} (${Math.round(luck.rtpTarget * 100)}% scale)`,
+                value: `${luck.tierLabel} (${Math.round(luck.rtpTarget * 100)}%)`,
               },
             ].map((item) => (
               <div key={item.label} className="cartoon-card rounded-2xl p-3">
@@ -148,7 +155,7 @@ export function StatsModal({ open, state, onClose }: StatsModalProps) {
                   casinoStore.buyBackBailout();
                 }}
                 disabled={state.caps < 250}
-                className="cartoon-btn bg-amber-400 hover:bg-amber-300 text-[#140F1D] rounded-xl px-4 py-2.5 text-xs font-bold whitespace-nowrap shrink-0"
+                className="cartoon-btn bg-amber-400 hover:bg-amber-300 text-[#140F1D] rounded-xl px-4 py-2.5 min-h-[40px] text-xs font-bold whitespace-nowrap shrink-0"
               >
                 Buy Back Bailout (-250 Caps)
               </button>
@@ -176,8 +183,12 @@ export function StatsModal({ open, state, onClose }: StatsModalProps) {
                       </div>
                       <div className="text-xs text-slate-300">{tier.subtitle}</div>
                     </div>
-                    <span className="font-mono-num text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-900 border border-[#140F1D] shrink-0">
-                      {reached ? 'Unlocked' : `Lv. ${tier.minLevel}`}
+                    <span
+                      className={`font-mono-num text-xs font-bold shrink-0 ${
+                        reached ? 'text-emerald-400' : 'text-slate-400'
+                      }`}
+                    >
+                      {reached ? 'Unlocked' : `Lv.${tier.minLevel}`}
                     </span>
                   </div>
                 );
@@ -217,6 +228,50 @@ export function StatsModal({ open, state, onClose }: StatsModalProps) {
                 );
               })}
             </div>
+          </section>
+
+          {/* Save Reset */}
+          <section className="pt-2 border-t-2 border-slate-800 flex flex-wrap items-center justify-between gap-3">
+            <div className="text-xs text-slate-400">
+              Want a fresh run from Level 1 (500 Bottle Caps)?
+            </div>
+            {confirmReset ? (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    casinoStore.resetProgress();
+                    setConfirmReset(false);
+                    onClose();
+                  }}
+                  className="cartoon-btn bg-rose-500 hover:bg-rose-400 text-white rounded-xl px-3.5 py-2 min-h-[40px] text-xs font-bold"
+                >
+                  Confirm Reset
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEngine.playClick();
+                    setConfirmReset(false);
+                  }}
+                  className="cartoon-btn bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl px-3.5 py-2 min-h-[40px] text-xs font-bold"
+                >
+                  Cancel
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playClick();
+                  setConfirmReset(true);
+                }}
+                className="cartoon-btn bg-slate-800 hover:bg-slate-700 text-rose-300 rounded-xl px-3.5 py-2 min-h-[40px] text-xs font-bold flex items-center gap-1.5"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Reset Save</span>
+              </button>
+            )}
           </section>
         </div>
       </div>

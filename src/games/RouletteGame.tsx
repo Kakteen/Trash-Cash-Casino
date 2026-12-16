@@ -46,6 +46,10 @@ export function RouletteGame({ state }: { state: PlayerProgressState }) {
   const ballAngleRef = useRef(-Math.PI / 2);
   const ballRadiusRatioRef = useRef(0.84);
   const spinRef = useRef<HubcapSpin | null>(null);
+  const lastResultRef = useRef<number | null>(lastResult);
+  lastResultRef.current = lastResult;
+  const spinningRef = useRef(spinning);
+  spinningRef.current = spinning;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -167,12 +171,12 @@ export function RouletteGame({ state }: { state: PlayerProgressState }) {
       ctx.stroke();
 
       // Result readout inside center hub
-      if (lastResult !== null && !spinning) {
+      if (lastResultRef.current !== null && !spinningRef.current) {
         ctx.fillStyle = '#140F1D';
         ctx.font = 'bold 16px Fredoka, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(String(lastResult), cx, cy);
+        ctx.fillText(String(lastResultRef.current), cx, cy);
       }
 
       // Silver ball
@@ -190,8 +194,21 @@ export function RouletteGame({ state }: { state: PlayerProgressState }) {
     };
 
     raf = requestAnimationFrame(render);
-    return () => cancelAnimationFrame(raf);
-  }, [lastResult, spinning]);
+    return () => {
+      cancelAnimationFrame(raf);
+      const pending = spinRef.current;
+      if (pending) {
+        spinRef.current = null;
+        const evalRes = evaluateRouletteBet(
+          pending.betKey,
+          pending.resultNumber,
+          pending.wager,
+          casinoStore.getMultiplier(),
+        );
+        casinoStore.completeRound(pending.wager, evalRes.payout);
+      }
+    };
+  }, []);
 
   const handleSpin = () => {
     if (spinning) return;

@@ -63,17 +63,22 @@ export default function App() {
 
   // Subscribe to store, toast notifications & bankruptcy wipe
   useEffect(() => {
+    const toastTimers = new Set<number>();
     const unsubState = casinoStore.subscribe(setState);
     const unsubToast = casinoStore.subscribeToasts((toast) => {
       setToasts((prev) => [...prev.slice(-2), toast]);
-      window.setTimeout(() => {
+      const id = window.setTimeout(() => {
+        toastTimers.delete(id);
         setToasts((prev) => prev.filter((t) => t.id !== toast.id));
       }, 4200);
+      toastTimers.add(id);
     });
     const unsubWipe = casinoStore.subscribeWipe((info) => {
       setWipeInfo(info);
     });
     return () => {
+      for (const id of toastTimers) window.clearTimeout(id);
+      toastTimers.clear();
       unsubState();
       unsubToast();
       unsubWipe();
@@ -153,25 +158,42 @@ export default function App() {
       <div className="pointer-events-none fixed inset-0 z-10 flex flex-col">
         {state.activeScreen === 'title' ? (
           <main className="flex-1 flex flex-col justify-end md:justify-center items-center md:items-start px-5 sm:px-12 pb-8 md:pb-0">
-            <div className="pointer-events-auto flex flex-col items-center md:items-start gap-4 max-w-[480px] w-full text-center md:text-left">
+            <div className="pointer-events-auto flex flex-col items-center md:items-start gap-4 max-w-[500px] w-full text-center md:text-left">
               <TitleEmblemSVG />
 
-              <p className="text-sm sm:text-base font-semibold text-slate-100 bg-[#140F1D]/85 border-2 border-[#140F1D] rounded-2xl px-4 py-2.5 shadow-lg">
-                Play-money back-alley casino run by Bandit Benny. Stack Bottle Caps,
-                trigger Trash Frenzy, and upgrade your alley from dumpster to golden palace.
-              </p>
+              <div className="cartoon-panel rounded-2xl px-4 py-3 space-y-1.5">
+                <p className="text-sm sm:text-base font-semibold text-slate-100 leading-snug">
+                  Play-money back-alley casino run by Bandit Benny. Stack Bottle Caps,
+                  trigger Trash Frenzy, and upgrade your alley from dumpster to golden palace.
+                </p>
+                <p className="text-xs font-bold text-amber-300">
+                  21 Playable Games · 4 Casino Tiers · Bottle Caps Only (No Real Money)
+                </p>
+              </div>
 
-              <button
-                type="button"
-                data-start="true"
-                onClick={handleStartGame}
-                className="cartoon-btn bg-amber-400 hover:bg-amber-300 text-[#140F1D] rounded-2xl px-8 py-3.5 min-h-[54px] font-display text-2xl font-bold tracking-wide"
-              >
-                Enter the Alley
-              </button>
+              <div className="flex flex-wrap items-center justify-center md:justify-start gap-3">
+                <button
+                  type="button"
+                  data-start="true"
+                  onClick={handleStartGame}
+                  className="cartoon-btn bg-amber-400 hover:bg-amber-300 text-[#140F1D] rounded-2xl px-8 py-3.5 min-h-[54px] font-display text-2xl font-bold tracking-wide"
+                >
+                  Enter the Alley
+                </button>
+                {state.stats.totalBets > 0 && (
+                  <div className="text-left px-1">
+                    <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                      Saved Stash
+                    </div>
+                    <div className="font-mono-num text-sm font-bold text-emerald-300">
+                      Lv.{state.level} · {state.caps.toLocaleString()} Caps
+                    </div>
+                  </div>
+                )}
+              </div>
 
               <p className="text-xs font-semibold text-slate-300 tracking-wide">
-                Space / Enter Start · M Mute · Bottle Caps Only (No Real Money)
+                Space / Enter Start · M Mute · Pet Benny 20x fast for 10x Raccoon Luck
               </p>
             </div>
           </main>

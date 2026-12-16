@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { soundEngine } from '../audio/soundEngine';
 import { BottleCapIcon } from '../components/CartoonIcons';
 import { GameShell } from '../components/GameShell';
@@ -57,6 +57,26 @@ export function MinesGame({ state }: { state: PlayerProgressState }) {
   const frenzy = casinoStore.getMultiplier();
   const currentPayout =
     safeCount > 0 ? Math.round(lockedWager * currentMult * frenzy) : 0;
+
+  const activeRoundRef = useRef<{ wager: number; safeCount: number; payout: number } | null>(null);
+  activeRoundRef.current =
+    phase === 'playing'
+      ? {
+          wager: lockedWager,
+          safeCount,
+          payout: safeCount > 0 ? currentPayout : lockedWager,
+        }
+      : null;
+
+  useEffect(() => {
+    return () => {
+      const pending = activeRoundRef.current;
+      if (pending) {
+        activeRoundRef.current = null;
+        casinoStore.completeRound(pending.wager, pending.payout);
+      }
+    };
+  }, []);
 
   const startRound = () => {
     const preBetCaps = state.caps;
@@ -172,7 +192,7 @@ export function MinesGame({ state }: { state: PlayerProgressState }) {
                 }
               }
             }}
-            className={`cartoon-btn rounded-xl px-2.5 py-1 min-h-[36px] text-xs font-extrabold ${
+            className={`cartoon-btn rounded-xl px-2.5 py-1 min-h-[40px] text-xs font-extrabold ${
               autoMines
                 ? 'bg-emerald-400 text-[#140F1D]'
                 : 'bg-slate-800 hover:bg-slate-700 text-slate-200 disabled:opacity-50'
@@ -192,7 +212,7 @@ export function MinesGame({ state }: { state: PlayerProgressState }) {
                 setAutoMines(false);
                 setMineCount(cnt);
               }}
-              className={`cartoon-btn rounded-xl px-2.5 py-1 min-h-[36px] font-mono-num text-xs font-bold ${
+              className={`cartoon-btn rounded-xl px-2.5 py-1 min-h-[40px] font-mono-num text-xs font-bold ${
                 mineCount === cnt
                   ? 'bg-pink-400 text-[#140F1D]'
                   : 'bg-slate-800 hover:bg-slate-700 text-slate-100 disabled:opacity-50'

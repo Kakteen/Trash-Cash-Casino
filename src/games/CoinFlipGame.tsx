@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { soundEngine } from '../audio/soundEngine';
 import { GameShell } from '../components/GameShell';
 import { getActiveLuckMultiplier } from '../game/progression';
@@ -29,6 +29,39 @@ export function CoinFlipGame({ state }: { state: PlayerProgressState }) {
     text: 'Pick Heads or Tails and flip the lucky Bottle Cap!',
     tone: 'neutral',
   });
+
+  const flipTimerRef = useRef<number | null>(null);
+  const pendingFlipRef = useRef<{
+    wager: number;
+    won: boolean;
+    nextStreakIfWin: number;
+    cashoutOnExitStreak: number;
+  } | null>(null);
+  const streakStateRef = useRef({ streak: 0, lockedWager: 0, phase: 'ready' as 'ready' | 'flipping' | 'streak' });
+  streakStateRef.current = { streak, lockedWager, phase };
+
+  useEffect(() => {
+    return () => {
+      if (flipTimerRef.current !== null) {
+        window.clearTimeout(flipTimerRef.current);
+        flipTimerRef.current = null;
+      }
+      const pending = pendingFlipRef.current;
+      if (pending) {
+        pendingFlipRef.current = null;
+        const payout = pending.won
+          ? Math.round(pending.wager * getCoinStreakMultiplier(pending.nextStreakIfWin) * casinoStore.getMultiplier())
+          : 0;
+        casinoStore.completeRound(pending.wager, payout);
+      } else if (streakStateRef.current.phase === 'streak' && streakStateRef.current.streak > 0) {
+        const s = streakStateRef.current;
+        const payout = Math.round(
+          s.lockedWager * getCoinStreakMultiplier(s.streak) * casinoStore.getMultiplier(),
+        );
+        casinoStore.completeRound(s.lockedWager, payout);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (phase !== 'flipping') return;
@@ -85,25 +118,34 @@ export function CoinFlipGame({ state }: { state: PlayerProgressState }) {
       activeLuck = Math.max(activeLuck, casinoStore.getLuckMultiplier());
     }
 
+    const res = flipCoin(chosenSide, Math.random, activeCaps, activeLuck);
+    const nextStreakIfWin = streak + 1;
+    pendingFlipRef.current = {
+      wager: activeWager,
+      won: res.won,
+      nextStreakIfWin,
+      cashoutOnExitStreak: streak,
+    };
+
     setPick(chosenSide);
     setPhase('flipping');
     soundEngine.playCapClink();
     setStatus({ text: `Flipping for ${chosenSide.toUpperCase()}...`, tone: 'neutral' });
 
-    window.setTimeout(() => {
-      const res = flipCoin(chosenSide, Math.random, activeCaps, activeLuck);
+    flipTimerRef.current = window.setTimeout(() => {
+      flipTimerRef.current = null;
+      pendingFlipRef.current = null;
       setLastSide(res.result);
       setFlipAngle(0);
 
       if (res.won) {
-        const nextStreak = streak + 1;
-        setStreak(nextStreak);
-        if (nextStreak >= COIN_MAX_STREAK) {
-          cashOut(nextStreak, activeWager);
+        setStreak(nextStreakIfWin);
+        if (nextStreakIfWin >= COIN_MAX_STREAK) {
+          cashOut(nextStreakIfWin, activeWager);
         } else {
           soundEngine.playWin('small');
           setPhase('streak');
-          const nextMult = getCoinStreakMultiplier(nextStreak);
+          const nextMult = getCoinStreakMultiplier(nextStreakIfWin);
           casinoStore.setDealerMood('win', `${res.result.toUpperCase()}! That’s ${nextMult}x!`);
           setStatus({
             text: `WON (${res.result.toUpperCase()})! Pot is ${activeWager * nextMult} Caps (${nextMult}x). Flip again or Cash Out!`,

@@ -39,6 +39,8 @@ export function SnailRaceGame({ state }: { state: PlayerProgressState }) {
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const raceRef = useRef<RaceState | null>(null);
+  const selectedSnailRef = useRef(selectedSnail);
+  selectedSnailRef.current = selectedSnail;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -123,7 +125,7 @@ export function SnailRaceGame({ state }: { state: PlayerProgressState }) {
         }
 
         // Selected lane highlight badge
-        if (snail.id === selectedSnail) {
+        if (snail.id === selectedSnailRef.current) {
           ctx.fillStyle = 'rgba(250, 204, 21, 0.14)';
           ctx.fillRect(0, i * laneHeight + 2, w, laneHeight - 4);
         }
@@ -219,8 +221,24 @@ export function SnailRaceGame({ state }: { state: PlayerProgressState }) {
     };
 
     raf = requestAnimationFrame(render);
-    return () => cancelAnimationFrame(raf);
-  }, [selectedSnail]);
+    return () => {
+      cancelAnimationFrame(raf);
+      const pending = raceRef.current;
+      if (pending) {
+        raceRef.current = null;
+        const res = evaluateSnailBet({
+          snailId: pending.selectedSnailId,
+          betType: pending.betType,
+          finishOrder: pending.finishOrder,
+          wager: pending.wager,
+          frenzyMultiplier: casinoStore.getMultiplier(),
+          bankrollCaps: pending.bankrollCaps,
+          luckMultiplier: pending.luckMultiplier,
+        });
+        casinoStore.completeRound(pending.wager, res.payout);
+      }
+    };
+  }, []);
 
   const startRace = () => {
     if (racing) return;

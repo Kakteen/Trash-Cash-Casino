@@ -23,7 +23,7 @@ export interface CapLuckProfile {
   rtpTarget: number;
   /** 0 = maximum player-friendly heat (low caps), 1 = maximum house squeeze (8000+ caps) */
   heat: number;
-  tierLabel: 'Hot Hand' | 'Warm Streak' | 'House Edge' | "Benny's Tax" | '10x Raccoon Luck' | "-100x Benny's Curse";
+  tierLabel: 'Hot Hand' | 'Warm Streak' | 'House Edge' | "Benny's Tax" | '10x Raccoon Luck';
   tone: 'emerald' | 'amber' | 'orange' | 'rose';
 }
 
@@ -48,16 +48,6 @@ export function getCapLuckProfile(caps: number, luckMultiplier = 1): CapLuckProf
     baseRtpTarget = 0.72 + (0.55 - 0.72) * t;
   } else {
     baseRtpTarget = 0.55;
-  }
-
-  if (safeLuck < 0) {
-    return {
-      caps: Math.round(safeCaps),
-      rtpTarget: Math.round(baseRtpTarget * safeLuck * 1000) / 1000,
-      heat: 1,
-      tierLabel: '-100x Benny\'s Curse',
-      tone: 'rose',
-    };
   }
 
   if (safeLuck > 1) {
@@ -473,9 +463,6 @@ export function getRaccoonLuckRemainingMs(state: PlayerProgressState, nowMs: num
 }
 
 export function getActiveLuckMultiplier(state: PlayerProgressState, nowMs: number): number {
-  if (typeof state.luckMultiplierOverride === 'number' && state.luckMultiplierOverride < 0) {
-    return state.luckMultiplierOverride;
-  }
   return isRaccoonLuckActive(state, nowMs) ? RACCOON_LUCK_MULTIPLIER : 1;
 }
 
@@ -485,7 +472,7 @@ export function canClaimDailyBonus(state: PlayerProgressState, nowMs: number): b
 }
 
 export function getDailyBonusAmount(level: number): number {
-  return 150 + Math.min(350, (Math.max(1, level) - 1) * 25);
+  return 150 + Math.min(650, (Math.max(1, level) - 1) * 50);
 }
 
 export const BET_PERCENT_PRESETS = [5, 10, 25, 50, 75] as const;
@@ -789,7 +776,7 @@ export function sanitizeLoadedState(raw: unknown): PlayerProgressState {
     frenzyMeter: Math.min(100, Math.round(num(obj.frenzyMeter, def.frenzyMeter, 0))),
     frenzyEndsAt: num(obj.frenzyEndsAt, 0, 0),
     luckBoostEndsAt: num(obj.luckBoostEndsAt, 0, 0),
-    luckMultiplierOverride: typeof obj.luckMultiplierOverride === 'number' && Number.isFinite(obj.luckMultiplierOverride) ? obj.luckMultiplierOverride : 1,
+    luckMultiplierOverride: 1,
     lastDailyBonusAt: num(obj.lastDailyBonusAt, 0, 0),
     unlockedAchievements: Array.isArray(obj.unlockedAchievements)
       ? obj.unlockedAchievements.filter((x): x is string => typeof x === 'string')

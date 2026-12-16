@@ -1,5 +1,7 @@
 import {
   MAX_BAILOUTS_BEFORE_WIPE,
+  RACCOON_LUCK_DURATION_MS,
+  RACCOON_LUCK_MULTIPLIER,
   RACCOON_LUCK_TAP_TARGET,
   RACCOON_LUCK_TAP_WINDOW_MS,
   ZERO_CAP_BAILOUT,
@@ -409,21 +411,38 @@ class CasinoStore {
       this.raccoonTapCount = 0;
       this.state = {
         ...this.state,
-        luckBoostEndsAt: 0,
-        luckMultiplierOverride: -100,
+        luckBoostEndsAt: nowMs + RACCOON_LUCK_DURATION_MS,
+        luckMultiplierOverride: 1,
       };
       this.notify();
-      soundEngine.playLoss();
-      this.setDealerMood('loss', 'Noah Du Bastard');
+      soundEngine.playFrenzyStart();
+      this.setDealerMood(
+        'jackpot',
+        `${RACCOON_LUCK_MULTIPLIER}X RACCOON LUCK! My paws are golden for 90 seconds!`,
+      );
       this.emitToast(
-        'BENNY GOT YOU!',
-        'The 10x luck boost was a trap. Your luck is now -100x.',
-        'pink',
+        `${RACCOON_LUCK_MULTIPLIER}x Raccoon Luck Unlocked!`,
+        'Odds boosted 10x for 90 seconds from petting Bandit Benny!',
+        'gold',
       );
       return { tapCount: RACCOON_LUCK_TAP_TARGET, triggered: true };
     }
 
     return { tapCount: this.raccoonTapCount, triggered: false };
+  }
+
+  public resetProgress(): void {
+    soundEngine.unlock();
+    const fresh = createDefaultState();
+    this.state = {
+      ...fresh,
+      audio: { ...this.state.audio },
+      activeScreen: this.state.activeScreen === 'title' ? 'title' : 'lobby',
+    };
+    this.notify();
+    soundEngine.playClick();
+    this.emitToast('Save Reset', 'Started a fresh stash of 500 Bottle Caps.', 'amber');
+    this.setDealerMood('idle', 'Clean slate! Fresh Bottle Caps on the alley table.');
   }
 
   public setMuted(muted: boolean): void {

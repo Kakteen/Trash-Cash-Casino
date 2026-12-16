@@ -174,7 +174,15 @@ export function WheelFortuneGame({ state }: { state: PlayerProgressState }) {
     };
 
     raf = requestAnimationFrame(render);
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf);
+      const leftover = spinAnimRef.current;
+      if (leftover) {
+        spinAnimRef.current = null;
+        const payout = Math.round(leftover.wager * leftover.wedge.multiplier * casinoStore.getMultiplier());
+        casinoStore.completeRound(leftover.wager, payout);
+      }
+    };
   }, []);
 
   const handleSpin = () => {

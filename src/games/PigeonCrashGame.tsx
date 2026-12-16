@@ -21,6 +21,9 @@ export function PigeonCrashGame({ state }: { state: PlayerProgressState }) {
   });
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const phaseRef = useRef(phase);
+  phaseRef.current = phase;
+  const displayMultRef = useRef(liveMult);
   const flightRef = useRef<{
     crashPoint: number;
     startedAt: number;
@@ -71,8 +74,9 @@ export function PigeonCrashGame({ state }: { state: PlayerProgressState }) {
       ctx.fillRect(w - 110, h - 48, 86, 24);
 
       const flight = flightRef.current;
-      let displayMult = liveMult;
-      let crashed = phase === 'crashed';
+      const curPhase = phaseRef.current;
+      let displayMult = displayMultRef.current;
+      let crashed = curPhase === 'crashed';
       let progressSec = 0;
 
       if (flight && !flight.settled) {
@@ -80,18 +84,24 @@ export function PigeonCrashGame({ state }: { state: PlayerProgressState }) {
         // Deliberate exponential curve: reaches 2x around 5.0s, 5x around 11.5s
         const currentMult = Math.floor(Math.exp(0.14 * progressSec) * 100) / 100;
         displayMult = Math.min(currentMult, flight.crashPoint);
-        setLiveMult(displayMult);
+        if (displayMult !== displayMultRef.current) {
+          displayMultRef.current = displayMult;
+          setLiveMult(displayMult);
+        }
 
         if (flight.autoTarget > 1 && displayMult >= flight.autoTarget && flight.autoTarget <= flight.crashPoint) {
           flight.settled = true;
           const lockedMult = flight.autoTarget;
+          displayMultRef.current = lockedMult;
           setLiveMult(lockedMult);
           setHistory((prev) => [flight.crashPoint, ...prev].slice(0, 6));
           settleCashOut(lockedMult, flight.wager);
         } else if (currentMult >= flight.crashPoint) {
           flight.settled = true;
           crashed = true;
+          displayMultRef.current = flight.crashPoint;
           setLiveMult(flight.crashPoint);
+          phaseRef.current = 'crashed';
           setPhase('crashed');
           setHistory((prev) => [flight.crashPoint, ...prev].slice(0, 6));
           soundEngine.playLoss();
@@ -116,13 +126,13 @@ export function PigeonCrashGame({ state }: { state: PlayerProgressState }) {
       ctx.moveTo(46, h - 48);
       ctx.quadraticCurveTo(px * 0.55, h - 48, px, py);
       ctx.lineWidth = 5;
-      ctx.strokeStyle = crashed ? '#F43F5E' : phase === 'cashed' ? '#4ADE80' : '#FACC15';
+      ctx.strokeStyle = crashed ? '#F43F5E' : curPhase === 'cashed' ? '#4ADE80' : '#FACC15';
       ctx.stroke();
 
       // Draw cartoon pigeon with bagel
       ctx.save();
       ctx.translate(px, py);
-      const flap = phase === 'flying' ? Math.sin(now * 0.025) * 8 : 0;
+      const flap = curPhase === 'flying' ? Math.sin(now * 0.025) * 8 : 0;
       if (crashed) ctx.rotate(0.65);
 
       // Pigeon body
@@ -170,7 +180,7 @@ export function PigeonCrashGame({ state }: { state: PlayerProgressState }) {
       ctx.restore();
 
       // Big Center Multiplier Text
-      ctx.fillStyle = crashed ? '#FB7185' : phase === 'cashed' ? '#4ADE80' : '#FEF08A';
+      ctx.fillStyle = crashed ? '#FB7185' : curPhase === 'cashed' ? '#4ADE80' : '#FEF08A';
       ctx.strokeStyle = '#140F1D';
       ctx.lineWidth = 7;
       ctx.font = 'bold 42px "JetBrains Mono", monospace';
@@ -184,8 +194,20 @@ export function PigeonCrashGame({ state }: { state: PlayerProgressState }) {
     };
 
     raf = requestAnimationFrame(render);
-    return () => cancelAnimationFrame(raf);
-  }, [liveMult, phase]);
+    return () => {
+      cancelAnimationFrame(raf);
+      const leftover = flightRef.current;
+      if (leftover && !leftover.settled) {
+        leftover.settled = true;
+        const mult = displayMultRef.current;
+        const survived = mult < leftover.crashPoint;
+        const payout = survived
+          ? computeCrashPayout(leftover.wager, Math.max(1, mult), casinoStore.getMultiplier())
+          : 0;
+        casinoStore.completeRound(leftover.wager, payout);
+      }
+    };
+  }, []);
 
   const handleLaunchOrCashout = () => {
     if (phase === 'flying') {
@@ -206,7 +228,9 @@ export function PigeonCrashGame({ state }: { state: PlayerProgressState }) {
 
     soundEngine.playRaceBell();
     const crashPoint = sampleCrashPoint(Math.random, preBetCaps, casinoStore.getLuckMultiplier());
+    displayMultRef.current = 1.0;
     setLiveMult(1.0);
+    phaseRef.current = 'flying';
     setPhase('flying');
     setStatus({
       text: 'Pigeon airborne! Cash Out before it drops its bagel!',
@@ -224,6 +248,7 @@ export function PigeonCrashGame({ state }: { state: PlayerProgressState }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (document.querySelector('[role="dialog"]')) return;
       if (e.key === ' ' || e.key === 'Enter') {
         e.preventDefault();
         handleLaunchOrCashout();

@@ -197,7 +197,7 @@ export class RaccoonDealer extends Phaser.GameObjects.Container {
     this.on('pointerdown', () => {
       const res = casinoStore.registerRaccoonTap();
       if (res.triggered) {
-        this.triggerBennyJumpscare();
+        this.triggerLuckCelebration();
       } else {
         this.playTapReaction(res.tapCount);
       }
@@ -211,124 +211,32 @@ export class RaccoonDealer extends Phaser.GameObjects.Container {
     scene.add.existing(this);
   }
 
-  private triggerBennyJumpscare(): void {
+  private triggerLuckCelebration(): void {
     if (!this.scene) return;
     const scene = this.scene;
     const camera = scene.cameras.main;
-    const { width, height } = scene.scale;
+    camera?.flash(260, 250, 204, 21);
+    this.setLuckAura(true);
+    this.setMood('jackpot', '10X RACCOON LUCK!! Golden paws activated!');
 
-    // Kill the friendly idle animation and hit the player with a sudden full-screen scare.
-    scene.tweens.killTweensOf(this.bodyGroup);
-    if (this.idleTween) {
-      this.idleTween.stop();
-      this.idleTween = null;
-    }
-    soundEngine.playLoss();
-    camera?.shake(1150, 0.055);
-    camera?.flash(180, 255, 255, 255);
-    if (camera) {
+    // Burst golden bottle-cap sparkles around Benny
+    for (let i = 0; i < 14; i++) {
+      const angle = (Math.PI * 2 * i) / 14;
+      const dist = 68 + (i % 3) * 26;
+      const spark = scene.add.circle(this.x, this.y, 6, i % 2 === 0 ? 0xfacc15 : 0x4ade80, 1);
+      spark.setStrokeStyle(2, INK);
+      spark.setDepth(this.depth + 2);
       scene.tweens.add({
-        targets: camera,
-        zoom: 1.65,
-        duration: 180,
-        yoyo: true,
-        hold: 650,
-        ease: 'Cubic.easeIn',
+        targets: spark,
+        x: this.x + Math.cos(angle) * dist,
+        y: this.y + Math.sin(angle) * dist - 14,
+        alpha: 0,
+        scale: 0.25,
+        duration: 620,
+        ease: 'Cubic.easeOut',
+        onComplete: () => spark.destroy(),
       });
     }
-
-    this.drawExpression('loss');
-    this.bodyGroup.setScale(2.6);
-    scene.tweens.add({
-      targets: this.bodyGroup,
-      scaleX: { from: 2.6, to: 2.15 },
-      scaleY: { from: 2.6, to: 2.9 },
-      angle: { from: -13, to: 13 },
-      duration: 55,
-      yoyo: true,
-      repeat: 8,
-    });
-
-    const darkness = scene.add.rectangle(0, 0, width, height, 0x050008, 0.96)
-      .setOrigin(0)
-      .setScrollFactor(0)
-      .setDepth(10000);
-    const red = scene.add.rectangle(0, 0, width, height, 0x9f001b, 0.0)
-      .setOrigin(0)
-      .setScrollFactor(0)
-      .setDepth(10001);
-    const face = scene.add.graphics().setScrollFactor(0).setDepth(10002);
-    face.fillStyle(0x16000b, 1);
-    face.lineStyle(18, 0xff163d, 1);
-    face.fillEllipse(width / 2, height / 2, width * 0.88, height * 1.08);
-    face.strokeEllipse(width / 2, height / 2, width * 0.88, height * 1.08);
-    face.fillStyle(0xffffff, 1);
-    face.fillEllipse(width * 0.35, height * 0.43, width * 0.19, height * 0.13);
-    face.fillEllipse(width * 0.65, height * 0.43, width * 0.19, height * 0.13);
-    face.fillStyle(0xff002e, 1);
-    face.fillEllipse(width * 0.35, height * 0.43, width * 0.105, height * 0.105);
-    face.fillEllipse(width * 0.65, height * 0.43, width * 0.105, height * 0.105);
-    face.fillStyle(0x050008, 1);
-    face.fillEllipse(width * 0.35, height * 0.43, width * 0.045, height * 0.09);
-    face.fillEllipse(width * 0.65, height * 0.43, width * 0.045, height * 0.09);
-    face.fillStyle(0x050008, 1);
-    face.fillPoints([
-      new Phaser.Math.Vector2(width * 0.27, height * 0.62),
-      new Phaser.Math.Vector2(width * 0.73, height * 0.62),
-      new Phaser.Math.Vector2(width * 0.68, height * 0.88),
-      new Phaser.Math.Vector2(width * 0.59, height * 0.78),
-      new Phaser.Math.Vector2(width * 0.52, height * 0.9),
-      new Phaser.Math.Vector2(width * 0.44, height * 0.78),
-      new Phaser.Math.Vector2(width * 0.34, height * 0.88),
-    ], true);
-    face.lineStyle(9, 0xffffff, 1);
-    for (let i = 0; i < 7; i += 1) {
-      const x = width * (0.32 + i * 0.06);
-      face.lineBetween(x, height * 0.64, x + 5, height * (i % 2 ? 0.75 : 0.72));
-    }
-
-    face.setScale(0.08);
-    face.setAlpha(0);
-    scene.tweens.add({
-      targets: [darkness, face],
-      alpha: 1,
-      duration: 90,
-      ease: 'Linear',
-    });
-    scene.tweens.add({
-      targets: face,
-      scale: 1.12,
-      duration: 210,
-      ease: 'Back.easeIn',
-    });
-
-    // Brief red strobe, then leave the player looking at the normal game again.
-    scene.tweens.add({
-      targets: red,
-      alpha: { from: 0.72, to: 0 },
-      duration: 110,
-      yoyo: true,
-      repeat: 5,
-      onComplete: () => {
-        scene.tweens.add({
-          targets: [darkness, face],
-          alpha: 0,
-          duration: 280,
-          delay: 120,
-          onComplete: () => {
-            darkness.destroy();
-            red.destroy();
-            face.destroy();
-            if (camera) camera.setZoom(1);
-            if (this.bodyGroup?.scene) {
-              this.bodyGroup.setScale(1);
-              this.bodyGroup.setAngle(0);
-              this.startIdleAnimations();
-            }
-          },
-        });
-      },
-    });
   }
 
   private setLuckAura(active: boolean): void {

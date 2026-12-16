@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { soundEngine } from '../audio/soundEngine';
 import { GameShell } from '../components/GameShell';
 import { getActiveLuckMultiplier } from '../game/progression';
@@ -50,6 +50,36 @@ export function VideoPokerGame({ state }: { state: PlayerProgressState }) {
   const activeLuck = phase === 'hold' ? Math.max(roundLuck, luckMult) : luckMult;
   const activePaytable = getVideoPokerPaytable(activeCaps, activeLuck);
   const jacksActive = isJacksOrBetterEnabled(activeCaps, activeLuck);
+
+  const pendingHandRef = useRef<{
+    wager: number;
+    hand: PlayingCard[];
+    roundCaps: number;
+    luck: number;
+  } | null>(null);
+  pendingHandRef.current =
+    phase === 'hold'
+      ? {
+          wager: lockedWager,
+          hand,
+          roundCaps,
+          luck: activeLuck,
+        }
+      : null;
+
+  useEffect(() => {
+    return () => {
+      const pending = pendingHandRef.current;
+      if (pending) {
+        pendingHandRef.current = null;
+        const evalRes = evaluateVideoPokerHand(pending.hand, pending.roundCaps, pending.luck);
+        const payout = Math.round(
+          pending.wager * evalRes.multiplier * casinoStore.getMultiplier(),
+        );
+        casinoStore.completeRound(pending.wager, payout);
+      }
+    };
+  }, []);
 
   const handleDealOrDraw = () => {
     if (phase === 'ready') {
@@ -133,6 +163,7 @@ export function VideoPokerGame({ state }: { state: PlayerProgressState }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (document.querySelector('[role="dialog"]')) return;
       if (['1', '2', '3', '4', '5'].includes(e.key)) {
         e.preventDefault();
         toggleHold(Number(e.key) - 1);

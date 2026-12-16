@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Crown, Sparkles } from 'lucide-react';
 import { soundEngine } from '../audio/soundEngine';
 import { GameShell } from '../components/GameShell';
@@ -71,7 +71,6 @@ function PalaceSymbolIcon({ id }: { id: PalaceSymbolId }) {
 export function SlotPalaceGame({ state }: { state: PlayerProgressState }) {
   const [bet, setBet] = useState(50);
   const [spinning, setSpinning] = useState(false);
-  const [reelsStopped, setReelsStopped] = useState([true, true, true]);
   const [grid, setGrid] = useState<[PalaceSymbolId[], PalaceSymbolId[], PalaceSymbolId[]]>([
     ['royal_crown', 'palace_raccoon', 'golden_chalice'],
     ['emerald_ring', 'palace_raccoon', 'velvet_die'],
@@ -86,19 +85,42 @@ export function SlotPalaceGame({ state }: { state: PlayerProgressState }) {
     tone: 'neutral',
   });
 
+  const reelsStoppedRef = useRef([true, true, true]);
+  const timersRef = useRef<number[]>([]);
+  const pendingSpinRef = useRef<{
+    wager: number;
+    totalPayout: number;
+    progressiveWon: boolean;
+  } | null>(null);
+
+  useEffect(() => {
+    return () => {
+      for (const id of timersRef.current) window.clearTimeout(id);
+      timersRef.current = [];
+      const pending = pendingSpinRef.current;
+      if (pending) {
+        pendingSpinRef.current = null;
+        casinoStore.completeRound(pending.wager, pending.totalPayout, {
+          progressiveWon: pending.progressiveWon,
+        });
+      }
+    };
+  }, []);
+
   // Animated symbol cycle while spinning
   useEffect(() => {
     if (!spinning) return;
     const timer = window.setInterval(() => {
       soundEngine.playReelTick(Math.floor(Math.random() * 4));
+      const stopped = reelsStoppedRef.current;
       setGrid((prev) => [
-        reelsStopped[0] ? prev[0] : prev[0].map(() => PALACE_SYMBOLS[Math.floor(Math.random() * PALACE_SYMBOLS.length)].id),
-        reelsStopped[1] ? prev[1] : prev[1].map(() => PALACE_SYMBOLS[Math.floor(Math.random() * PALACE_SYMBOLS.length)].id),
-        reelsStopped[2] ? prev[2] : prev[2].map(() => PALACE_SYMBOLS[Math.floor(Math.random() * PALACE_SYMBOLS.length)].id),
+        stopped[0] ? prev[0] : prev[0].map(() => PALACE_SYMBOLS[Math.floor(Math.random() * PALACE_SYMBOLS.length)].id),
+        stopped[1] ? prev[1] : prev[1].map(() => PALACE_SYMBOLS[Math.floor(Math.random() * PALACE_SYMBOLS.length)].id),
+        stopped[2] ? prev[2] : prev[2].map(() => PALACE_SYMBOLS[Math.floor(Math.random() * PALACE_SYMBOLS.length)].id),
       ]);
     }, 110);
     return () => window.clearInterval(timer);
-  }, [spinning, reelsStopped]);
+  }, [spinning]);
 
   const handleSpin = () => {
     if (spinning) return;
@@ -118,26 +140,32 @@ export function SlotPalaceGame({ state }: { state: PlayerProgressState }) {
       luckMultiplier: casinoStore.getLuckMultiplier(),
     });
 
+    const lockedWager = bet;
     setLitCells(new Set());
     setSpinning(true);
-    setReelsStopped([false, false, false]);
+    reelsStoppedRef.current = [false, false, false];
     setStatus({ text: 'Golden Palace reels spinning...', tone: 'neutral' });
+    pendingSpinRef.current = {
+      wager: lockedWager,
+      totalPayout: result.totalPayout,
+      progressiveWon: result.progressiveWon,
+    };
 
-    window.setTimeout(() => {
+    const t1 = window.setTimeout(() => {
       soundEngine.playReelStop(0);
-      setReelsStopped([true, false, false]);
+      reelsStoppedRef.current = [true, false, false];
       setGrid((prev) => [result.grid[0], prev[1], prev[2]]);
     }, 950);
 
-    window.setTimeout(() => {
+    const t2 = window.setTimeout(() => {
       soundEngine.playReelStop(1);
-      setReelsStopped([true, true, false]);
+      reelsStoppedRef.current = [true, true, false];
       setGrid((prev) => [result.grid[0], result.grid[1], prev[2]]);
     }, 1750);
 
-    window.setTimeout(() => {
+    const t3 = window.setTimeout(() => {
       soundEngine.playReelStop(2);
-      setReelsStopped([true, true, true]);
+      reelsStoppedRef.current = [true, true, true];
       setGrid(result.grid);
       setSpinning(false);
 
@@ -156,7 +184,8 @@ export function SlotPalaceGame({ state }: { state: PlayerProgressState }) {
       }
       setLitCells(lit);
 
-      casinoStore.completeRound(bet, result.totalPayout, {
+      pendingSpinRef.current = null;
+      casinoStore.completeRound(lockedWager, result.totalPayout, {
         progressiveWon: result.progressiveWon,
       });
 
@@ -164,18 +193,18 @@ export function SlotPalaceGame({ state }: { state: PlayerProgressState }) {
         soundEngine.playWin('jackpot');
         casinoStore.setDealerMood('jackpot', `PROGRESSIVE JACKPOT!! +${result.totalPayout} CAPS!!`);
         setStatus({
-          text: `👑 PROGRESSIVE JACKPOT!! Won +${result.totalPayout.toLocaleString()} Bottle Caps!`,
+          text: `PROGRESSIVE JACKPOT!! Won +${result.totalPayout.toLocaleString()} Bottle Caps!`,
           tone: 'jackpot',
         });
       } else if (result.totalPayout > 0) {
-        soundEngine.playWin(result.totalPayout >= bet * 5 ? 'big' : 'small');
+        soundEngine.playWin(result.totalPayout >= lockedWager * 5 ? 'big' : 'small');
         casinoStore.setDealerMood(
-          result.totalPayout >= bet * 5 ? 'jackpot' : 'win',
+          result.totalPayout >= lockedWager * 5 ? 'jackpot' : 'win',
           `Gilded hit! +${result.totalPayout} Caps on ${result.winningLines.length} line(s)!`,
         );
         setStatus({
           text: `Royal Win! +${result.totalPayout.toLocaleString()} Bottle Caps across ${result.winningLines.length} payline(s)!`,
-          tone: result.totalPayout >= bet * 5 ? 'jackpot' : 'win',
+          tone: result.totalPayout >= lockedWager * 5 ? 'jackpot' : 'win',
         });
       } else {
         soundEngine.playLoss();
@@ -186,11 +215,13 @@ export function SlotPalaceGame({ state }: { state: PlayerProgressState }) {
         });
       }
     }, 2600);
+    timersRef.current.push(t1, t2, t3);
   };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (document.querySelector('[role="dialog"]')) return;
       if (e.key === ' ' || e.key === 'Enter') {
         e.preventDefault();
         handleSpin();
