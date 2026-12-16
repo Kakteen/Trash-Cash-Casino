@@ -273,13 +273,13 @@ export class RaccoonDealer extends Phaser.GameObjects.Container {
     face.fillEllipse(width * 0.65, height * 0.43, width * 0.045, height * 0.09);
     face.fillStyle(0x050008, 1);
     face.fillPoints([
-      { x: width * 0.27, y: height * 0.62 },
-      { x: width * 0.73, y: height * 0.62 },
-      { x: width * 0.68, y: height * 0.88 },
-      { x: width * 0.59, y: height * 0.78 },
-      { x: width * 0.52, y: height * 0.9 },
-      { x: width * 0.44, y: height * 0.78 },
-      { x: width * 0.34, y: height * 0.88 },
+      new Phaser.Math.Vector2(width * 0.27, height * 0.62),
+      new Phaser.Math.Vector2(width * 0.73, height * 0.62),
+      new Phaser.Math.Vector2(width * 0.68, height * 0.88),
+      new Phaser.Math.Vector2(width * 0.59, height * 0.78),
+      new Phaser.Math.Vector2(width * 0.52, height * 0.9),
+      new Phaser.Math.Vector2(width * 0.44, height * 0.78),
+      new Phaser.Math.Vector2(width * 0.34, height * 0.88),
     ], true);
     face.lineStyle(9, 0xffffff, 1);
     for (let i = 0; i < 7; i += 1) {

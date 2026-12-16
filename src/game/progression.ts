@@ -23,7 +23,7 @@ export interface CapLuckProfile {
   rtpTarget: number;
   /** 0 = maximum player-friendly heat (low caps), 1 = maximum house squeeze (8000+ caps) */
   heat: number;
-  tierLabel: 'Hot Hand' | 'Warm Streak' | 'House Edge' | "Benny's Tax" | '10x Raccoon Luck';
+  tierLabel: 'Hot Hand' | 'Warm Streak' | 'House Edge' | "Benny's Tax" | '10x Raccoon Luck' | "-100x Benny's Curse";
   tone: 'emerald' | 'amber' | 'orange' | 'rose';
 }
 
