@@ -15,6 +15,8 @@ export const RACCOON_LUCK_TAP_TARGET = 20;
 export const RACCOON_LUCK_TAP_WINDOW_MS = 1500;
 export const RACCOON_LUCK_MULTIPLIER = 10;
 export const RACCOON_LUCK_DURATION_MS = 90_000;
+export const BENNY_CURSE_MULTIPLIER = -100;
+export const BENNY_CURSE_LIFT_COST = 200;
 export const DAILY_BONUS_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 
 export interface CapLuckProfile {
@@ -23,13 +25,22 @@ export interface CapLuckProfile {
   rtpTarget: number;
   /** 0 = maximum player-friendly heat (low caps), 1 = maximum house squeeze (8000+ caps) */
   heat: number;
-  tierLabel: 'Hot Hand' | 'Warm Streak' | 'House Edge' | "Benny's Tax" | '10x Raccoon Luck';
+  tierLabel:
+    | 'Hot Hand'
+    | 'Warm Streak'
+    | 'House Edge'
+    | "Benny's Tax"
+    | '10x Raccoon Luck'
+    | "-100x Benny's Curse";
   tone: 'emerald' | 'amber' | 'orange' | 'rose';
 }
 
 export function getCapLuckProfile(caps: number, luckMultiplier = 1): CapLuckProfile {
   const safeCaps = Math.max(0, Number.isFinite(caps) ? caps : 0);
-  const safeLuck = Number.isFinite(luckMultiplier) && luckMultiplier > 1 ? luckMultiplier : 1;
+  const safeLuck =
+    Number.isFinite(luckMultiplier) && (luckMultiplier > 1 || luckMultiplier < 0)
+      ? luckMultiplier
+      : 1;
 
   let baseRtpTarget: number;
   if (safeCaps <= 200) {
@@ -48,6 +59,19 @@ export function getCapLuckProfile(caps: number, luckMultiplier = 1): CapLuckProf
     baseRtpTarget = 0.72 + (0.55 - 0.72) * t;
   } else {
     baseRtpTarget = 0.55;
+  }
+
+  if (safeLuck < 0) {
+    return {
+      caps: Math.round(safeCaps),
+      rtpTarget: Math.max(
+        0.005,
+        Math.round((baseRtpTarget / Math.abs(safeLuck)) * 10000) / 10000,
+      ),
+      heat: 1,
+      tierLabel: "-100x Benny's Curse",
+      tone: 'rose',
+    };
   }
 
   if (safeLuck > 1) {
@@ -454,8 +478,12 @@ export function getActiveMultiplier(state: PlayerProgressState, nowMs: number): 
   return isFrenzyActive(state, nowMs) ? FRENZY_MULTIPLIER : 1;
 }
 
+export function isBennyCursed(state: PlayerProgressState): boolean {
+  return (state.luckMultiplierOverride ?? 1) < 0;
+}
+
 export function isRaccoonLuckActive(state: PlayerProgressState, nowMs: number): boolean {
-  return (state.luckBoostEndsAt ?? 0) > nowMs;
+  return !isBennyCursed(state) && (state.luckBoostEndsAt ?? 0) > nowMs;
 }
 
 export function getRaccoonLuckRemainingMs(state: PlayerProgressState, nowMs: number): number {
@@ -463,6 +491,9 @@ export function getRaccoonLuckRemainingMs(state: PlayerProgressState, nowMs: num
 }
 
 export function getActiveLuckMultiplier(state: PlayerProgressState, nowMs: number): number {
+  if (isBennyCursed(state)) {
+    return state.luckMultiplierOverride ?? BENNY_CURSE_MULTIPLIER;
+  }
   return isRaccoonLuckActive(state, nowMs) ? RACCOON_LUCK_MULTIPLIER : 1;
 }
 
@@ -776,7 +807,10 @@ export function sanitizeLoadedState(raw: unknown): PlayerProgressState {
     frenzyMeter: Math.min(100, Math.round(num(obj.frenzyMeter, def.frenzyMeter, 0))),
     frenzyEndsAt: num(obj.frenzyEndsAt, 0, 0),
     luckBoostEndsAt: num(obj.luckBoostEndsAt, 0, 0),
-    luckMultiplierOverride: 1,
+    luckMultiplierOverride:
+      typeof obj.luckMultiplierOverride === 'number' && obj.luckMultiplierOverride < 0
+        ? BENNY_CURSE_MULTIPLIER
+        : 1,
     lastDailyBonusAt: num(obj.lastDailyBonusAt, 0, 0),
     unlockedAchievements: Array.isArray(obj.unlockedAchievements)
       ? obj.unlockedAchievements.filter((x): x is string => typeof x === 'string')

@@ -154,15 +154,34 @@ const MEGA_LUCK_WEIGHT_SCALE: Record<SlotSymbolId, number> = {
   lucky_raccoon: 6.5,
 };
 
+const CURSED_SLOT_WEIGHTS: Record<SlotSymbolId, number> = {
+  tin_can: 35,
+  fishbone: 35,
+  banana: 20,
+  pizza: 8,
+  soda_cap: 1.5,
+  diamond_bag: 0.4,
+  lucky_raccoon: 0.1,
+};
+
 export function areBothSidesTwoMatchEnabled(bankrollCaps?: number, luckMultiplier = 1): boolean {
+  if (luckMultiplier < 0) return false;
   if (luckMultiplier > 1) return true;
   if (bankrollCaps === undefined) return false;
   return getCapLuckProfile(bankrollCaps, luckMultiplier).heat < 0.55;
 }
 
 export function getSlotSymbolsForCaps(bankrollCaps?: number, luckMultiplier = 1): SlotSymbolSpec[] {
-  if (bankrollCaps === undefined && luckMultiplier <= 1) {
+  if (bankrollCaps === undefined && luckMultiplier === 1) {
     return SLOT_SYMBOLS.map((s) => ({ ...s }));
+  }
+  if (luckMultiplier < 0) {
+    return SLOT_SYMBOLS.map((s) => ({
+      ...s,
+      weight: CURSED_SLOT_WEIGHTS[s.id],
+      threeOfAKindMultiplier: Math.max(0.1, Math.round(s.threeOfAKindMultiplier * 0.2 * 10) / 10),
+      twoOfAKindMultiplier: 0,
+    }));
   }
   const safeCaps = bankrollCaps ?? 500;
   const { heat } = getCapLuckProfile(safeCaps, luckMultiplier);

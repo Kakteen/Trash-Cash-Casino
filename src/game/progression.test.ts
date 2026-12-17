@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  BENNY_CURSE_MULTIPLIER,
   CASINO_TIERS,
   FRENZY_DURATION_MS,
   GAME_CATALOG,
@@ -19,6 +20,7 @@ import {
   getCapLuckProfile,
   getCasinoTierForLevel,
   isAllInWager,
+  isBennyCursed,
   isRaccoonLuckActive,
   recordRoundOutcome,
   sanitizeLoadedState,
@@ -210,4 +212,27 @@ test('hitting zero caps too many times wipes entire progress back to level 1', (
   assert.equal(finalBust.nextState.audio.muted, true);
   assert.equal(finalBust.nextState.audio.volume, 0.25);
   assert.equal(finalBust.nextState.activeScreen, 'lobby');
+});
+
+test("Benny's Curse (-100x Bad Luck) overrides profile, persists across reload, and suppresses 10x luck", () => {
+  const cursedProfile = getCapLuckProfile(500, BENNY_CURSE_MULTIPLIER);
+  assert.equal(cursedProfile.tierLabel, "-100x Benny's Curse");
+  assert.equal(cursedProfile.tone, 'rose');
+  assert.equal(cursedProfile.heat, 1);
+  assert.ok(cursedProfile.rtpTarget <= 0.02);
+
+  const state = createDefaultState();
+  const now = 50_000;
+  const cursedState = {
+    ...state,
+    luckBoostEndsAt: now + RACCOON_LUCK_DURATION_MS,
+    luckMultiplierOverride: BENNY_CURSE_MULTIPLIER,
+  };
+  assert.equal(isBennyCursed(cursedState), true);
+  assert.equal(isRaccoonLuckActive(cursedState, now + 1000), false);
+  assert.equal(getActiveLuckMultiplier(cursedState, now + 1000), BENNY_CURSE_MULTIPLIER);
+
+  const reloaded = sanitizeLoadedState(cursedState);
+  assert.equal(reloaded.luckMultiplierOverride, BENNY_CURSE_MULTIPLIER);
+  assert.equal(isBennyCursed(reloaded), true);
 });

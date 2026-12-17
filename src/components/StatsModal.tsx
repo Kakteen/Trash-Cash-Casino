@@ -1,13 +1,15 @@
 import { useState } from 'react';
-import { CheckCircle2, RotateCcw, Trophy, Volume2, VolumeX, X } from 'lucide-react';
+import { CheckCircle2, RotateCcw, Skull, Trophy, Volume2, VolumeX, X } from 'lucide-react';
 import { soundEngine } from '../audio/soundEngine';
 import {
   ACHIEVEMENTS,
+  BENNY_CURSE_LIFT_COST,
   CASINO_TIERS,
   MAX_BAILOUTS_BEFORE_WIPE,
   getActiveLuckMultiplier,
   getCapLuckProfile,
   getCasinoTierForLevel,
+  isBennyCursed,
   xpRequiredForLevel,
 } from '../game/progression';
 import { casinoStore } from '../game/store';
@@ -137,6 +139,30 @@ export function StatsModal({ open, state, onClose }: StatsModalProps) {
               </div>
             ))}
           </section>
+
+          {isBennyCursed(state) && (
+            <section className="cartoon-card rounded-2xl p-4 bg-rose-950/55 border-rose-500/70 flex flex-col sm:flex-row items-center justify-between gap-3">
+              <div className="flex items-start gap-2.5">
+                <Skull className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
+                <div>
+                  <div className="font-display text-base font-bold text-rose-300">
+                    Benny&apos;s Curse Active (-100x Bad Luck)
+                  </div>
+                  <p className="text-xs text-slate-300 mt-0.5">
+                    You poked Bandit Benny too fast! Pay {BENNY_CURSE_LIFT_COST} Caps to lift the Bad Luck curse.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => casinoStore.liftCurse()}
+                disabled={state.caps < BENNY_CURSE_LIFT_COST}
+                className="cartoon-btn bg-rose-500 hover:bg-rose-400 disabled:bg-slate-700 disabled:text-slate-400 text-white rounded-xl px-4 py-2.5 min-h-[40px] text-xs font-bold whitespace-nowrap shrink-0"
+              >
+                Lift Curse (-{BENNY_CURSE_LIFT_COST} Caps)
+              </button>
+            </section>
+          )}
 
           {stats.bailoutsClaimed > 0 && (
             <section className="cartoon-card rounded-2xl p-4 bg-amber-950/40 border-amber-500/50 flex flex-col sm:flex-row items-center justify-between gap-3">

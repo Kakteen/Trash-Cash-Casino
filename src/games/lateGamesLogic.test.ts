@@ -293,6 +293,23 @@ test('10x Raccoon Luck boosts odds across coin flip and late games', () => {
   assert.ok(luckyClaw.grabChance > normalClaw.grabChance * 5);
 });
 
+test("-100x Benny's Curse brutally nerfs odds across all late games", () => {
+  assert.ok(getCoinWinProbability(500, -100) <= 0.05);
+  assert.ok(computePlinkoRtpPercent(500, -100) < 25);
+  assert.ok(computeWheelRtpPercent(500, -100) < 10);
+  assert.ok(getCrashInstantDropProb(500, -100) >= 0.9);
+  assert.equal(isJacksOrBetterEnabled(500, -100), false);
+  assert.ok(computeSnailWinRtpPercent(500, -100) < 15);
+  assert.ok(computePalaceBaseRtpPercent(500, -100) < 15);
+  assert.ok(getRouletteOddsSummary(500, -100).rtpLabel.includes("-100x Benny's Curse"));
+  assert.ok(computeScratchRtpPercent(500, -100) < 10);
+  assert.ok(computeCoinPusherRtpPercent(500, -100) < 10);
+  assert.ok(getEffectiveDerbyMultipliers(DERBY_HORSES[0], 500, -100).winMultiplier < DERBY_HORSES[0].winMultiplier);
+  assert.ok(getEffectiveRatMultipliers(RAT_RACERS[0], 500, -100).winMultiplier < RAT_RACERS[0].winMultiplier);
+  const cursedClaw = resolveClawDrop(50, () => 0.5, 500, -100);
+  assert.ok(cursedClaw.grabChance < 0.01);
+});
+
 test('higher or lower handles full 1..13 deck, tie push, bust zeroing, and dynamic step odds', () => {
   assert.equal(formatAceLowRank(1), 'A');
   assert.equal(formatAceLowRank(13), 'K');

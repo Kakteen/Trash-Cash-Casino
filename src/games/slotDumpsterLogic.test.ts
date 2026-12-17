@@ -61,4 +61,10 @@ test('slot machine odds are hot at low/starting caps and degrade as caps rise', 
     luckBoostReport.theoreticalRtpPercent > startCapReport.theoreticalRtpPercent * 4,
     `Expected massive 10x luck RTP boost, got ${luckBoostReport.theoreticalRtpPercent}% vs ${startCapReport.theoreticalRtpPercent}%`,
   );
+
+  const cursedReport = computeSlotOddsReport(500, -100);
+  assert.ok(
+    cursedReport.theoreticalRtpPercent < 15,
+    `Expected brutally low -100x cursed slot RTP (<15%), got ${cursedReport.theoreticalRtpPercent}%`,
+  );
 });

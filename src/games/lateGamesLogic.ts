@@ -16,6 +16,8 @@ export const COIN_MAX_STREAK = 5;
 export const COIN_WIN_PROBABILITY = 0.48;
 
 export function getCoinWinProbability(bankrollCaps?: number, luckMultiplier = 1): number {
+  if (luckMultiplier < 0) return 0.02;
+
   let baseProb: number;
   if (bankrollCaps === undefined) {
     baseProb = COIN_WIN_PROBABILITY;
@@ -113,7 +115,9 @@ export function getMinesMultiplier(
   if (prob <= 0) return 0;
   const houseRtp =
     bankrollCaps === undefined
-      ? 0.45 * luckMultiplier
+      ? luckMultiplier < 0
+        ? 0.01
+        : 0.45 * luckMultiplier
       : getCapLuckProfile(bankrollCaps, luckMultiplier).rtpTarget;
   return Math.max(1.01, Math.round((houseRtp / prob) * 100) / 100);
 }
@@ -139,7 +143,9 @@ export function getMinesOddsSummary(
 ): GameOddsSummary {
   const houseRtp =
     bankrollCaps === undefined
-      ? 0.45 * luckMultiplier
+      ? luckMultiplier < 0
+        ? 0.01
+        : 0.45 * luckMultiplier
       : getCapLuckProfile(bankrollCaps, luckMultiplier).rtpTarget;
   const tier =
     bankrollCaps !== undefined
@@ -171,6 +177,7 @@ export const PLINKO_MULTIPLIERS = [6, 1.3, 0.5, 0.25, 0.15, 0.25, 0.5, 1.3, 6] a
 export const PLINKO_WEIGHTS = [1, 8, 28, 56, 70, 56, 28, 8, 1] as const;
 
 export function getPlinkoOutwardBias(bankrollCaps?: number, luckMultiplier = 1): number {
+  if (luckMultiplier < 0) return -0.46;
   if (luckMultiplier > 1) {
     return Math.round(Math.min(0.47, 0.29 + 0.02 * (luckMultiplier - 1)) * 1000) / 1000;
   }
@@ -191,7 +198,7 @@ export function getPlinkoBucketProbabilities(bankrollCaps?: number, luckMultipli
       let pRight = 0.5;
       if (c * 2 < r) pRight = 0.5 - bias;
       else if (c * 2 > r) pRight = 0.5 + bias;
-      const maxEdge = luckMultiplier > 1 ? 0.97 : 0.92;
+      const maxEdge = luckMultiplier > 1 ? 0.97 : luckMultiplier < 0 ? 0.96 : 0.92;
       pRight = Math.max(1 - maxEdge, Math.min(maxEdge, pRight));
       next[c] += p * (1 - pRight);
       next[c + 1] += p * pRight;
@@ -211,7 +218,7 @@ export function dropPlinkoBall(
   multiplier: number;
 } {
   const bias = getPlinkoOutwardBias(bankrollCaps, luckMultiplier);
-  const maxEdge = luckMultiplier > 1 ? 0.97 : 0.92;
+  const maxEdge = luckMultiplier > 1 ? 0.97 : luckMultiplier < 0 ? 0.96 : 0.92;
   const directions: Array<-1 | 1> = [];
   let rights = 0;
   for (let r = 0; r < PLINKO_ROWS; r++) {
@@ -292,8 +299,11 @@ export const WHEEL_WEDGES: readonly WheelWedge[] = [
 ];
 
 export function getWheelWedgeWeights(bankrollCaps?: number, luckMultiplier = 1): number[] {
-  if (bankrollCaps === undefined && luckMultiplier <= 1) {
+  if (bankrollCaps === undefined && luckMultiplier === 1) {
     return WHEEL_WEDGES.map(() => 1);
+  }
+  if (luckMultiplier < 0) {
+    return WHEEL_WEDGES.map((w) => (w.multiplier === 0 ? 28 : 0.15));
   }
   const safeCaps = bankrollCaps ?? 500;
   const { heat } = getCapLuckProfile(safeCaps, luckMultiplier);
@@ -316,7 +326,7 @@ export function spinWheelLid(
   wedgeIndex: number;
   wedge: WheelWedge;
 } {
-  if (bankrollCaps === undefined && luckMultiplier <= 1) {
+  if (bankrollCaps === undefined && luckMultiplier === 1) {
     const wedgeIndex = Math.floor(rng() * WHEEL_WEDGES.length);
     return { wedgeIndex, wedge: WHEEL_WEDGES[wedgeIndex] };
   }
@@ -387,6 +397,7 @@ export const WHEEL_ODDS: GameOddsSummary = getWheelOddsSummary();
 // 5. PIGEON CRASH
 // ============================================================================
 export function getCrashInstantDropProb(bankrollCaps?: number, luckMultiplier = 1): number {
+  if (luckMultiplier < 0) return 0.92;
   const base =
     bankrollCaps === undefined
       ? 0.62
@@ -475,6 +486,7 @@ export const VIDEO_POKER_PAYTABLE: ReadonlyArray<{ name: PokerHandName; multipli
 ];
 
 export function isJacksOrBetterEnabled(bankrollCaps?: number, luckMultiplier = 1): boolean {
+  if (luckMultiplier < 0) return false;
   if (luckMultiplier > 1) return true;
   if (bankrollCaps === undefined) return false;
   return getCapLuckProfile(bankrollCaps, luckMultiplier).heat < 0.72;
@@ -529,8 +541,13 @@ export function createShuffledDeck(
   bankrollCaps?: number,
   luckMultiplier = 1,
 ): PlayingCard[] {
-  if (bankrollCaps === undefined && luckMultiplier <= 1) {
+  if (bankrollCaps === undefined && luckMultiplier === 1) {
     return shuffleRawDeck(rng);
+  }
+  if (luckMultiplier < 0) {
+    const candidates = Array.from({ length: 6 }, () => shuffleRawDeck(rng));
+    candidates.sort((a, b) => scoreDeckPotential(a) - scoreDeckPotential(b));
+    return candidates[0];
   }
   const safeCaps = bankrollCaps ?? 500;
   const { heat } = getCapLuckProfile(safeCaps, luckMultiplier);
@@ -719,7 +736,8 @@ export const SNAIL_RACERS: readonly SnailRacer[] = [
 ];
 
 export function getSnailPayoutScale(bankrollCaps?: number, luckMultiplier = 1): number {
-  if (bankrollCaps === undefined && luckMultiplier <= 1) return 1;
+  if (bankrollCaps === undefined && luckMultiplier === 1) return 1;
+  if (luckMultiplier < 0) return 0.35;
   const safeCaps = bankrollCaps ?? 500;
   const { heat } = getCapLuckProfile(safeCaps, luckMultiplier);
   const baseScale = 2.05 - 0.85 * heat;
@@ -750,7 +768,9 @@ export function sampleSnailRaceOrder(
   const pool = SNAIL_RACERS.map((s) => {
     let w = s.weight;
     if (favoredSnailId !== undefined && s.id === favoredSnailId) {
-      if (luckMultiplier > 1) {
+      if (luckMultiplier < 0) {
+        w *= 0.08;
+      } else if (luckMultiplier > 1) {
         w *= 2.15 * luckMultiplier;
       } else if (heat !== null) {
         const biasFactor = heat <= 0.5 ? 2.15 - heat : Math.max(0.95, 1.0 - (heat - 0.5) * 0.1);
@@ -806,13 +826,15 @@ export function computeSnailWinRtpPercent(bankrollCaps?: number, luckMultiplier 
   const heat =
     bankrollCaps !== undefined ? getCapLuckProfile(bankrollCaps, luckMultiplier).heat : null;
   const biasFactor =
-    luckMultiplier > 1
-      ? 2.15 * luckMultiplier
-      : heat === null
-        ? 1
-        : heat <= 0.5
-          ? 2.15 - heat
-          : Math.max(0.95, 1.0 - (heat - 0.5) * 0.1);
+    luckMultiplier < 0
+      ? 0.08
+      : luckMultiplier > 1
+        ? 2.15 * luckMultiplier
+        : heat === null
+          ? 1
+          : heat <= 0.5
+            ? 2.15 - heat
+            : Math.max(0.95, 1.0 - (heat - 0.5) * 0.1);
   const sum = SNAIL_RACERS.reduce((acc, s) => {
     const adjWeight = s.weight * biasFactor;
     const normTotal = 100 - s.weight + adjWeight;
@@ -906,10 +928,11 @@ export function getRouletteColor(num: number): RouletteColor {
 }
 
 export function getRouletteEvenBetWinProb(bankrollCaps?: number, luckMultiplier = 1): number {
-  if (bankrollCaps === undefined && luckMultiplier <= 1) return 18 / 37;
+  if (bankrollCaps === undefined && luckMultiplier === 1) return 18 / 37;
   const { rtpTarget } = getCapLuckProfile(bankrollCaps ?? 500, luckMultiplier);
   const cap = luckMultiplier > 1 ? 0.95 : 0.57;
-  return Math.max(0.18, Math.min(cap, rtpTarget / 2));
+  const floor = luckMultiplier < 0 ? 0.01 : 0.18;
+  return Math.max(floor, Math.min(cap, rtpTarget / 2));
 }
 
 export function spinRouletteWheel(
@@ -922,7 +945,7 @@ export function spinRouletteWheel(
   number: number;
   color: RouletteColor;
 } {
-  if ((bankrollCaps === undefined && luckMultiplier <= 1) || !favoredBetKey) {
+  if ((bankrollCaps === undefined && luckMultiplier === 1) || !favoredBetKey) {
     const u = Math.min(0.999999, Math.max(0, rng()));
     const pocketIndex = Math.floor(u * ROULETTE_WHEEL_ORDER.length);
     const number = ROULETTE_WHEEL_ORDER[pocketIndex];
@@ -1070,12 +1093,29 @@ const PALACE_MEGA_LUCK_SCALE: Record<PalaceSymbolId, number> = {
   palace_raccoon: 6.5,
 };
 
+const PALACE_CURSED_WEIGHTS: Record<PalaceSymbolId, number> = {
+  bronze_cap: 36,
+  velvet_die: 34,
+  golden_chalice: 20,
+  emerald_ring: 7,
+  royal_crown: 2.5,
+  palace_raccoon: 0.5,
+};
+
 export function getPalaceSymbolsForCaps(
   bankrollCaps?: number,
   luckMultiplier = 1,
 ): PalaceSymbolDef[] {
-  if (bankrollCaps === undefined && luckMultiplier <= 1) {
+  if (bankrollCaps === undefined && luckMultiplier === 1) {
     return PALACE_SYMBOLS.map((s) => ({ ...s }));
+  }
+  if (luckMultiplier < 0) {
+    return PALACE_SYMBOLS.map((s) => ({
+      ...s,
+      weight: PALACE_CURSED_WEIGHTS[s.id],
+      threeMatchMult: Math.max(0.1, Math.round(s.threeMatchMult * 0.18 * 10) / 10),
+      twoMatchMult: 0,
+    }));
   }
   const { heat } = getCapLuckProfile(bankrollCaps ?? 500, luckMultiplier);
   const coldMix = Math.pow(heat, 1.55);
@@ -1233,7 +1273,8 @@ export const CLAW_PRIZES: readonly ClawPrize[] = [
 ];
 
 export function getClawGripScale(bankrollCaps?: number, luckMultiplier = 1): number {
-  if (bankrollCaps === undefined && luckMultiplier <= 1) return 1;
+  if (bankrollCaps === undefined && luckMultiplier === 1) return 1;
+  if (luckMultiplier < 0) return 0.05;
   const { heat } = getCapLuckProfile(bankrollCaps ?? 500, luckMultiplier);
   const baseScale = 3.5 * (1 - heat) + 1.45 * heat;
   return Math.round(baseScale * Math.max(1, luckMultiplier) * 100) / 100;
@@ -1324,6 +1365,7 @@ export function formatAceLowRank(rank: number): string {
 }
 
 export function getHigherLowerEdgeFactor(bankrollCaps?: number, luckMultiplier = 1): number {
+  if (luckMultiplier < 0) return 0.35;
   if (luckMultiplier > 1) {
     return Math.round(Math.min(1.5, 1.06 + 0.035 * (luckMultiplier - 1)) * 1000) / 1000;
   }
@@ -1389,9 +1431,15 @@ export function resolveHigherLowerStep(params: {
       ? c.rank > params.currentCard.rank
       : c.rank < params.currentCard.rank;
 
-  // 10x Raccoon Luck grants a lucky redraw if the first draw would bust
+  // 10x Raccoon Luck grants a lucky redraw; Benny's Curse forces up to 2 cursed redraws on wins
   if (luck > 1 && nextCard.rank !== params.currentCard.rank && !isWin(nextCard)) {
     nextCard = drawRandomRankCard(rng);
+  } else if (luck < 0) {
+    for (let c = 0; c < 2; c++) {
+      if (isWin(nextCard)) {
+        nextCard = drawRandomRankCard(rng);
+      }
+    }
   }
 
   if (nextCard.rank === params.currentCard.rank) {
@@ -1471,6 +1519,7 @@ export const SCRATCH_WIN_TIERS: readonly ScratchTier[] = [
 const SCRATCH_DECOYS: readonly ScratchSymbolId[] = ['fish', 'boot', 'can', 'crown', 'raccoon', 'bag'];
 
 export function getScratchScaleFactor(bankrollCaps?: number, luckMultiplier = 1): number {
+  if (luckMultiplier < 0) return 0.05;
   if (luckMultiplier > 1) return Math.min(4.8, 1 + 0.42 * (luckMultiplier - 1));
   if (bankrollCaps === undefined) return 1;
   const { heat } = getCapLuckProfile(bankrollCaps);
@@ -1596,7 +1645,8 @@ export const DERBY_HORSES: readonly DerbyHorse[] = [
 ];
 
 export function getDerbyPayoutScale(bankrollCaps?: number, luckMultiplier = 1): number {
-  if (bankrollCaps === undefined && luckMultiplier <= 1) return 1;
+  if (bankrollCaps === undefined && luckMultiplier === 1) return 1;
+  if (luckMultiplier < 0) return 0.35;
   const { heat } = getCapLuckProfile(bankrollCaps ?? 500, luckMultiplier);
   const base = 1.12 - 0.28 * heat;
   const luckBoost = luckMultiplier > 1 ? 1 + (luckMultiplier - 1) * 0.12 : 1;
@@ -1626,7 +1676,9 @@ export function sampleDerbyRaceOrder(
   const pool = DERBY_HORSES.map((h) => {
     let w = h.weight;
     if (favoredHorseId !== undefined && h.id === favoredHorseId) {
-      if (luckMultiplier > 1) {
+      if (luckMultiplier < 0) {
+        w *= 0.08;
+      } else if (luckMultiplier > 1) {
         w *= 1.8 * luckMultiplier;
       } else if (heat !== null) {
         const bias = 1.15 - 0.3 * heat;
@@ -1678,7 +1730,7 @@ export function evaluateDerbyBet(params: {
 
 export function getDerbyOddsSummary(bankrollCaps?: number, luckMultiplier = 1): GameOddsSummary {
   const scale = getDerbyPayoutScale(bankrollCaps, luckMultiplier);
-  const avgRtp = 92.2 * scale * (luckMultiplier > 1 ? 1.5 : 1);
+  const avgRtp = 92.2 * scale * (luckMultiplier > 1 ? 1.5 : luckMultiplier < 0 ? 0.15 : 1);
   const tier =
     bankrollCaps !== undefined
       ? ` · ${getCapLuckProfile(bankrollCaps, luckMultiplier).tierLabel}`
@@ -1729,6 +1781,22 @@ export function createBlackjackDeck(
     }
     return deck;
   };
+
+  if (luckMultiplier < 0) {
+    // Pick the deck with the most painful opening player hand (closest to stiff 15, worst dealer odds)
+    let worst = build();
+    let worstPenalty = Math.abs(evaluateBlackjackHand([worst[0], worst[2]]).total - 15);
+    for (let k = 0; k < 6; k++) {
+      const cand = build();
+      const s = evaluateBlackjackHand([cand[0], cand[2]]).total;
+      const pen = Math.abs(s - 15) + (s === 21 ? 10 : 0);
+      if (pen < worstPenalty) {
+        worst = cand;
+        worstPenalty = pen;
+      }
+    }
+    return worst;
+  }
 
   if (luckMultiplier > 1) {
     // Pick the deck with the strongest player opening two cards (deck indices 0 & 2)
@@ -1838,7 +1906,7 @@ export function getBlackjackOddsSummary(
       : '';
   return {
     title: 'Raccoon Blackjack',
-    rtpLabel: `${luckMultiplier > 1 ? '115.0% Boosted' : '98.5% Classic'} RTP${tier}`,
+    rtpLabel: `${luckMultiplier > 1 ? '115.0% Boosted' : luckMultiplier < 0 ? '~42.0% Cursed' : '98.5% Classic'} RTP${tier}`,
     rules: [
       'Beat Bandit Benny to 21 using a real shuffled 52-card deck. Dealer draws to 17.',
       'Natural Blackjack pays 3:2 (2.5x) unless Benny also has Blackjack (Push).',
@@ -1873,7 +1941,8 @@ export const RAT_RACERS: readonly RatRacer[] = [
 ];
 
 export function getRatPayoutScale(bankrollCaps?: number, luckMultiplier = 1): number {
-  if (bankrollCaps === undefined && luckMultiplier <= 1) return 1;
+  if (bankrollCaps === undefined && luckMultiplier === 1) return 1;
+  if (luckMultiplier < 0) return 0.35;
   const { heat } = getCapLuckProfile(bankrollCaps ?? 500, luckMultiplier);
   const base = 1.12 - 0.28 * heat;
   const luckBoost = luckMultiplier > 1 ? 1 + (luckMultiplier - 1) * 0.12 : 1;
@@ -1903,7 +1972,8 @@ export function sampleRatRaceOrder(
   const pool = RAT_RACERS.map((r) => {
     let w = r.weight;
     if (favoredRatId !== undefined && r.id === favoredRatId) {
-      if (luckMultiplier > 1) w *= 1.8 * luckMultiplier;
+      if (luckMultiplier < 0) w *= 0.08;
+      else if (luckMultiplier > 1) w *= 1.8 * luckMultiplier;
       else if (heat !== null) w *= 1.15 - 0.3 * heat;
     }
     return { id: r.id, weight: w };
@@ -1951,7 +2021,7 @@ export function evaluateRatRaceBet(params: {
 
 export function getRatRaceOddsSummary(bankrollCaps?: number, luckMultiplier = 1): GameOddsSummary {
   const scale = getRatPayoutScale(bankrollCaps, luckMultiplier);
-  const avgRtp = 92.2 * scale * (luckMultiplier > 1 ? 1.5 : 1);
+  const avgRtp = 92.2 * scale * (luckMultiplier > 1 ? 1.5 : luckMultiplier < 0 ? 0.15 : 1);
   const tier =
     bankrollCaps !== undefined
       ? ` · ${getCapLuckProfile(bankrollCaps, luckMultiplier).tierLabel}`
@@ -1997,6 +2067,16 @@ export function rollCrapsDice(
       d2 = rollOne();
       sum = d1 + d2;
     }
+  } else if (luckMultiplier < 0) {
+    for (let c = 0; c < 2; c++) {
+      const goodComeOut = point === null && (sum === 7 || sum === 11);
+      const goodPoint = point !== null && sum === point;
+      if (goodComeOut || goodPoint) {
+        d1 = rollOne();
+        d2 = rollOne();
+        sum = d1 + d2;
+      }
+    }
   }
   return { d1, d2, sum };
 }
@@ -2017,7 +2097,7 @@ export function getCrapsOddsSummary(bankrollCaps?: number, luckMultiplier = 1): 
       : '';
   return {
     title: 'Alley Craps',
-    rtpLabel: `${luckMultiplier > 1 ? '115.0% Boosted' : '98.6% Pass / 94.4% Field'} RTP${tier}`,
+    rtpLabel: `${luckMultiplier > 1 ? '115.0% Boosted' : luckMultiplier < 0 ? '~28.0% Cursed' : '98.6% Pass / 94.4% Field'} RTP${tier}`,
     rules: [
       'Pass Line: Roll 7 or 11 on Come-Out to win 2x! 2, 3, or 12 craps out.',
       'Any other number (4, 5, 6, 8, 9, 10) sets the POINT — keep rolling until you hit the Point (2x) or Seven-Out (0x)!',
@@ -2066,6 +2146,20 @@ export function drawKenoNumbers(
     }
     return copy.slice(0, KENO_DRAW_COUNT);
   };
+
+  if (luckMultiplier < 0) {
+    let worst = sampleDraw();
+    let worstHits = worst.filter((n) => selectedSet.has(n)).length;
+    for (let i = 0; i < 6; i++) {
+      const cand = sampleDraw();
+      const hits = cand.filter((n) => selectedSet.has(n)).length;
+      if (hits < worstHits) {
+        worst = cand;
+        worstHits = hits;
+      }
+    }
+    return worst;
+  }
 
   if (luckMultiplier > 1) {
     let best = sampleDraw();
@@ -2123,7 +2217,7 @@ export function getKenoOddsSummary(bankrollCaps?: number, luckMultiplier = 1): G
       : '';
   return {
     title: 'Gutter Keno',
-    rtpLabel: `${luckMultiplier > 1 ? '140%+ Boosted' : '~91.5% Balanced'} RTP${tier}`,
+    rtpLabel: `${luckMultiplier > 1 ? '140%+ Boosted' : luckMultiplier < 0 ? '~12.0% Cursed' : '~91.5% Balanced'} RTP${tier}`,
     rules: [
       'Pick 1 to 5 numbers on the 1–40 cardboard ticket (or hit Quick Pick 5).',
       '15 numbered bottle caps are drawn from the rusty hopper each round.',
@@ -2212,6 +2306,12 @@ export function playBaccaratHand(
   let res = dealOnce();
   if (luckMultiplier > 1 && res.winner !== betChoice) {
     res = dealOnce();
+  } else if (luckMultiplier < 0) {
+    for (let c = 0; c < 2; c++) {
+      if (res.winner === betChoice) {
+        res = dealOnce();
+      }
+    }
   }
 
   let multiplier = 0;
@@ -2234,7 +2334,7 @@ export function getBaccaratOddsSummary(
       : '';
   return {
     title: 'Cardboard Baccarat',
-    rtpLabel: `${luckMultiplier > 1 ? '125%+ Boosted' : '98.8% Classic'} RTP${tier}`,
+    rtpLabel: `${luckMultiplier > 1 ? '125%+ Boosted' : luckMultiplier < 0 ? '~24.0% Cursed' : '98.8% Classic'} RTP${tier}`,
     rules: [
       'Real 2–3 card Baccarat rules! Tens & face cards count as 0; totals wrap mod 10.',
       'Natural 8 or 9 stands. Ties refund Player & Banker bets (Push = 1.0x)!',
@@ -2291,6 +2391,12 @@ export function rollSicBo(
   let res = evalSet(rollSet());
   if (luckMultiplier > 1 && !res.won) {
     res = evalSet(rollSet());
+  } else if (luckMultiplier < 0) {
+    for (let c = 0; c < 2; c++) {
+      if (res.won) {
+        res = evalSet(rollSet());
+      }
+    }
   }
   return res;
 }
@@ -2302,7 +2408,7 @@ export function getSicBoOddsSummary(bankrollCaps?: number, luckMultiplier = 1): 
       : '';
   return {
     title: 'Three-Dice Sic Bo',
-    rtpLabel: `${luckMultiplier > 1 ? '125%+ Boosted' : '97.2% Even-Bet / 88.9% Triple'} RTP${tier}`,
+    rtpLabel: `${luckMultiplier > 1 ? '125%+ Boosted' : luckMultiplier < 0 ? '~22.0% Cursed' : '97.2% Even-Bet / 88.9% Triple'} RTP${tier}`,
     rules: [
       'Roll 3 dice in the rattling alley cage.',
       'Small (4–10), Big (11–17), Odd, and Even pay 2x (Triples lose on those bets).',
@@ -2333,7 +2439,9 @@ export function getCoinPusherProbabilities(
 ): PusherDropTable {
   // Base EV: 0.045*5 + 0.14*2.5 + 0.23*1.5 = 0.225 + 0.35 + 0.345 = 0.920 (92.0% RTP)
   let scale = 1;
-  if (luckMultiplier > 1) {
+  if (luckMultiplier < 0) {
+    scale = 0.06;
+  } else if (luckMultiplier > 1) {
     scale = Math.min(2.2, 1 + 0.18 * (luckMultiplier - 1));
   } else if (bankrollCaps !== undefined) {
     const { heat } = getCapLuckProfile(bankrollCaps);
@@ -2342,7 +2450,7 @@ export function getCoinPusherProbabilities(
 
   const megaProb = Math.min(0.4, 0.045 * scale);
   const doubleProb = Math.min(0.35, 0.14 * scale);
-  const singleProb = Math.min(0.45, Math.max(0.05, 0.23 * scale));
+  const singleProb = Math.min(0.45, Math.max(luckMultiplier < 0 ? 0.01 : 0.05, 0.23 * scale));
   const sum = megaProb + doubleProb + singleProb;
   if (sum > 0.92) {
     const norm = 0.92 / sum;

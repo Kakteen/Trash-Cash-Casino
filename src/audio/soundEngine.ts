@@ -305,6 +305,32 @@ class SoundEngine {
       window.setTimeout(() => this.playCapClink(), 80 + i * 70);
     }
   }
+
+  public playJumpscare(): void {
+    this.unlock();
+    const ctx = this.ensureContext();
+    if (!ctx || !this.sfxGain || this.muted) return;
+    if (ctx.state === 'suspended') {
+      void ctx.resume();
+    }
+
+    // Sub-bass impact slam
+    this.tone(95, 0.65, 'sawtooth', 0.42, 0, 28);
+    this.tone(140, 0.45, 'square', 0.28, 0, 38);
+
+    // Dissonant tritone + screeching raccoon snarl
+    this.tone(415, 0.24, 'sawtooth', 0.3, 0, 960);
+    this.tone(440, 0.28, 'square', 0.26, 0.02, 1020);
+    this.tone(880, 0.45, 'sawtooth', 0.28, 0.14, 195);
+    this.tone(932.33, 0.45, 'square', 0.22, 0.16, 172);
+
+    // Harsh static roar
+    this.triggerNoiseBurst(ctx.currentTime, 0.55, 0.34, 750, this.sfxGain);
+
+    // Eerie descending curse bell
+    this.tone(329.63, 0.32, 'triangle', 0.22, 0.52, 293.66);
+    this.tone(233.08, 0.45, 'triangle', 0.2, 0.72, 155.56);
+  }
 }
 
 export const soundEngine = new SoundEngine();

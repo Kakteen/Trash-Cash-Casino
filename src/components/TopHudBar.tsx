@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { BarChart3, ChevronLeft, Flame, Gift, ShieldAlert, Sparkles, Volume2, VolumeX } from 'lucide-react';
+import { BarChart3, ChevronLeft, Flame, Gift, ShieldAlert, Skull, Sparkles, Volume2, VolumeX } from 'lucide-react';
 import {
+  BENNY_CURSE_LIFT_COST,
   MAX_BAILOUTS_BEFORE_WIPE,
   canClaimDailyBonus,
   getActiveLuckMultiplier,
@@ -9,6 +10,7 @@ import {
   getDailyBonusAmount,
   getFrenzyRemainingMs,
   getRaccoonLuckRemainingMs,
+  isBennyCursed,
   isFrenzyActive,
   isRaccoonLuckActive,
   xpRequiredForLevel,
@@ -67,6 +69,7 @@ export function TopHudBar({ state, onOpenStats }: TopHudBarProps) {
   const frenzySecs = Math.ceil(getFrenzyRemainingMs(state, nowMs) / 1000);
   const frenzyPct = frenzyActive ? Math.round((frenzySecs / 20) * 100) : state.frenzyMeter;
   const luckActive = isRaccoonLuckActive(state, nowMs);
+  const cursed = isBennyCursed(state);
   const luckSecs = Math.ceil(getRaccoonLuckRemainingMs(state, nowMs) / 1000);
   const luckMult = getActiveLuckMultiplier(state, nowMs);
   const dailyReady = canClaimDailyBonus(state, nowMs);
@@ -179,6 +182,22 @@ export function TopHudBar({ state, onOpenStats }: TopHudBarProps) {
                   10X LUCK · {luckSecs}s
                 </span>
               </div>
+            </>
+          )}
+
+          {cursed && (
+            <>
+              <div className="h-6 w-[2px] bg-slate-800 hidden sm:block" aria-hidden="true" />
+              <button
+                type="button"
+                onClick={() => casinoStore.liftCurse()}
+                title={`Benny's Curse (-100x Bad Luck)! Click to bribe ${BENNY_CURSE_LIFT_COST} Caps to lift.`}
+                aria-label={`Benny's Curse active (-100x Bad Luck). Click to pay ${BENNY_CURSE_LIFT_COST} Caps to lift.`}
+                className="cartoon-btn bg-rose-600 hover:bg-rose-500 text-white rounded-xl px-2.5 py-1 min-h-[40px] flex items-center gap-1.5 text-[11px] sm:text-xs font-extrabold font-mono-num whitespace-nowrap"
+              >
+                <Skull className="w-4 h-4 shrink-0" />
+                <span>-100X CURSE</span>
+              </button>
             </>
           )}
 

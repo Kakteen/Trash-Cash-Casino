@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import { soundEngine } from './audio/soundEngine';
 import { AllInOverlay } from './components/AllInOverlay';
 import { TitleEmblemSVG } from './components/CartoonIcons';
@@ -46,6 +47,7 @@ export default function App() {
   const [rulesOpen, setRulesOpen] = useState(false);
   const [toasts, setToasts] = useState<ToastNotification[]>([]);
   const [wipeInfo, setWipeInfo] = useState<BankruptcyWipeInfo | null>(null);
+  const [jumpscareOpen, setJumpscareOpen] = useState(false);
 
   // Mount Phaser canvas once
   useEffect(() => {
@@ -64,6 +66,7 @@ export default function App() {
   // Subscribe to store, toast notifications & bankruptcy wipe
   useEffect(() => {
     const toastTimers = new Set<number>();
+    let scareTimer: number | null = null;
     const unsubState = casinoStore.subscribe(setState);
     const unsubToast = casinoStore.subscribeToasts((toast) => {
       setToasts((prev) => [...prev.slice(-2), toast]);
@@ -76,12 +79,22 @@ export default function App() {
     const unsubWipe = casinoStore.subscribeWipe((info) => {
       setWipeInfo(info);
     });
+    const unsubScare = casinoStore.subscribeJumpscare(() => {
+      setJumpscareOpen(true);
+      if (scareTimer !== null) window.clearTimeout(scareTimer);
+      scareTimer = window.setTimeout(() => {
+        scareTimer = null;
+        setJumpscareOpen(false);
+      }, 1050);
+    });
     return () => {
       for (const id of toastTimers) window.clearTimeout(id);
       toastTimers.clear();
+      if (scareTimer !== null) window.clearTimeout(scareTimer);
       unsubState();
       unsubToast();
       unsubWipe();
+      unsubScare();
     };
   }, []);
 
@@ -193,7 +206,7 @@ export default function App() {
               </div>
 
               <p className="text-xs font-semibold text-slate-300 tracking-wide">
-                Space / Enter Start · M Mute · Pet Benny 20x fast for 10x Raccoon Luck
+                Space / Enter Start · M Mute · Care not to poke Benny too fast...
               </p>
             </div>
           </main>
@@ -323,6 +336,73 @@ export default function App() {
           </div>
         </div>
       )}
+      {/* Full-Screen Benny Jumpscare Overlay */}
+      <AnimatePresence>
+        {jumpscareOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{
+              opacity: 1,
+              backgroundColor: [
+                'rgba(185, 28, 28, 0.72)',
+                'rgba(10, 0, 5, 0.85)',
+                'rgba(225, 29, 72, 0.78)',
+                'rgba(10, 0, 5, 0.88)',
+              ],
+            }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.45, repeat: 1 }}
+            onClick={() => setJumpscareOpen(false)}
+            className="pointer-events-auto fixed inset-0 z-[70] flex flex-col items-center justify-center p-4"
+            aria-live="assertive"
+          >
+            <motion.div
+              initial={{ scale: 0.25, rotate: -10 }}
+              animate={{
+                scale: [0.3, 1.25, 1.12, 1.22, 1.1],
+                x: [0, -18, 18, -14, 14, -8, 8, 0],
+                y: [0, 12, -14, 10, -10, 6, -6, 0],
+                rotate: [0, -4, 4, -3, 3, 0],
+              }}
+              transition={{ duration: 0.85, ease: 'easeOut' }}
+              className="flex flex-col items-center text-center"
+            >
+              <svg
+                viewBox="0 0 220 200"
+                className="w-64 h-64 sm:w-80 sm:h-80 drop-shadow-[0_0_32px_rgba(244,63,94,0.9)]"
+                aria-hidden="true"
+              >
+                <polygon points="34,76 46,16 86,58" fill="#1E293B" stroke="#000" strokeWidth="6" />
+                <polygon points="186,76 174,16 134,58" fill="#1E293B" stroke="#000" strokeWidth="6" />
+                <ellipse cx="110" cy="100" rx="84" ry="68" fill="#334155" stroke="#000" strokeWidth="7" />
+                <ellipse cx="76" cy="86" rx="30" ry="22" fill="#09060D" />
+                <ellipse cx="144" cy="86" rx="30" ry="22" fill="#09060D" />
+                <rect x="86" y="74" width="48" height="22" fill="#09060D" />
+                <circle cx="76" cy="86" r="14" fill="#FF1E42" />
+                <circle cx="144" cy="86" r="14" fill="#FF1E42" />
+                <circle cx="76" cy="86" r="4.5" fill="#FFFFFF" />
+                <circle cx="144" cy="86" r="4.5" fill="#FFFFFF" />
+                <line x1="48" y1="62" x2="94" y2="78" stroke="#000" strokeWidth="8" strokeLinecap="round" />
+                <line x1="172" y1="62" x2="126" y2="78" stroke="#000" strokeWidth="8" strokeLinecap="round" />
+                <ellipse cx="110" cy="136" rx="40" ry="26" fill="#090005" stroke="#F43F5E" strokeWidth="5" />
+                <polygon points="82,116 90,116 86,133" fill="#F8FAFC" />
+                <polygon points="98,114 106,114 102,134" fill="#F8FAFC" />
+                <polygon points="114,114 122,114 118,134" fill="#F8FAFC" />
+                <polygon points="130,116 138,116 134,133" fill="#F8FAFC" />
+                <polygon points="86,156 94,156 90,141" fill="#F8FAFC" />
+                <polygon points="106,158 114,158 110,140" fill="#F8FAFC" />
+                <polygon points="126,156 134,156 130,141" fill="#F8FAFC" />
+              </svg>
+              <div className="font-display text-3xl sm:text-5xl font-extrabold text-rose-400 tracking-wider drop-shadow-[0_4px_0_#000]">
+                DON&apos;T POKE BENNY!!
+              </div>
+              <div className="mt-1 font-mono-num text-lg sm:text-2xl font-extrabold text-amber-300 drop-shadow-[0_3px_0_#000]">
+                -100x BAD LUCK CURSED!
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

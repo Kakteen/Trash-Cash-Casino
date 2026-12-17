@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { soundEngine } from '../audio/soundEngine';
-import { isRaccoonLuckActive } from '../game/progression';
+import { isBennyCursed, isRaccoonLuckActive } from '../game/progression';
 import { casinoStore } from '../game/store';
 import type { DealerMood } from '../game/types';
 
@@ -8,6 +8,7 @@ const INK = 0x140f1d;
 
 export class RaccoonDealer extends Phaser.GameObjects.Container {
   private luckAura: Phaser.GameObjects.Graphics;
+  private curseAura: Phaser.GameObjects.Graphics;
   private bodyGroup: Phaser.GameObjects.Container;
   private tail: Phaser.GameObjects.Graphics;
   private eyesGfx: Phaser.GameObjects.Graphics;
@@ -20,9 +21,12 @@ export class RaccoonDealer extends Phaser.GameObjects.Container {
   private idleTween: Phaser.Tweens.Tween | null = null;
   private tailTween: Phaser.Tweens.Tween | null = null;
   private auraTween: Phaser.Tweens.Tween | null = null;
+  private curseTween: Phaser.Tweens.Tween | null = null;
   private hideBubbleTimer: Phaser.Time.TimerEvent | null = null;
   private unsubscribeStore: (() => void) | null = null;
   private bubbleSide: 'top' | 'left' = 'top';
+  private cursed = false;
+  private currentMood: DealerMood = 'idle';
 
   constructor(scene: Phaser.Scene, x: number, y: number, scale = 1) {
     super(scene, x, y);
@@ -36,6 +40,15 @@ export class RaccoonDealer extends Phaser.GameObjects.Container {
     this.luckAura.strokeCircle(0, 6, 86);
     this.luckAura.setVisible(false);
     this.add(this.luckAura);
+
+    // Menacing crimson curse aura when -100x Benny's Curse is active
+    this.curseAura = scene.add.graphics();
+    this.curseAura.fillStyle(0xdc2626, 0.24);
+    this.curseAura.fillCircle(0, 6, 90);
+    this.curseAura.lineStyle(4, 0xf43f5e, 0.85);
+    this.curseAura.strokeCircle(0, 6, 90);
+    this.curseAura.setVisible(false);
+    this.add(this.curseAura);
 
     this.bodyGroup = scene.add.container(0, 0);
     this.add(this.bodyGroup);
@@ -191,13 +204,13 @@ export class RaccoonDealer extends Phaser.GameObjects.Container {
     this.drawExpression('idle');
     this.startIdleAnimations();
 
-    // Tap / pet Benny 20x quickly to unlock 10x Luck!
+    // Poke Benny 20x rapidly to trigger Jumpscare & -100x Bad Luck Curse
     this.setSize(128, 172);
     this.setInteractive({ useHandCursor: true });
     this.on('pointerdown', () => {
       const res = casinoStore.registerRaccoonTap();
       if (res.triggered) {
-        this.triggerLuckCelebration();
+        this.triggerBennyJumpscare();
       } else {
         this.playTapReaction(res.tapCount);
       }
@@ -205,38 +218,130 @@ export class RaccoonDealer extends Phaser.GameObjects.Container {
 
     this.unsubscribeStore = casinoStore.subscribe((next) => {
       const luckOn = isRaccoonLuckActive(next, Date.now());
+      const cursedOn = isBennyCursed(next);
       this.setLuckAura(luckOn);
+      this.setCurseState(cursedOn);
     });
 
     scene.add.existing(this);
   }
 
-  private triggerLuckCelebration(): void {
+  private triggerBennyJumpscare(): void {
     if (!this.scene) return;
     const scene = this.scene;
     const camera = scene.cameras.main;
-    camera?.flash(260, 250, 204, 21);
-    this.setLuckAura(true);
-    this.setMood('jackpot', '10X RACCOON LUCK!! Golden paws activated!');
+    const cx = scene.scale.width / 2;
+    const cy = scene.scale.height / 2;
 
-    // Burst golden bottle-cap sparkles around Benny
-    for (let i = 0; i < 14; i++) {
-      const angle = (Math.PI * 2 * i) / 14;
-      const dist = 68 + (i % 3) * 26;
-      const spark = scene.add.circle(this.x, this.y, 6, i % 2 === 0 ? 0xfacc15 : 0x4ade80, 1);
-      spark.setStrokeStyle(2, INK);
-      spark.setDepth(this.depth + 2);
-      scene.tweens.add({
-        targets: spark,
-        x: this.x + Math.cos(angle) * dist,
-        y: this.y + Math.sin(angle) * dist - 14,
-        alpha: 0,
-        scale: 0.25,
-        duration: 620,
-        ease: 'Cubic.easeOut',
-        onComplete: () => spark.destroy(),
-      });
+    // Violent camera shake + multi-pulse horror strobe
+    camera?.shake(920, 0.036);
+    camera?.flash(180, 220, 38, 38);
+    scene.time.delayedCall(190, () => camera?.flash(150, 15, 0, 10));
+    scene.time.delayedCall(360, () => camera?.flash(220, 244, 63, 94));
+
+    // Full-screen Horror Benny overlay container
+    const scare = scene.add.container(cx, cy);
+    scare.setDepth(9999);
+    scare.setScrollFactor(0);
+
+    const vignette = scene.add.graphics();
+    vignette.fillStyle(0x140008, 0.86);
+    vignette.fillRect(-scene.scale.width, -scene.scale.height, scene.scale.width * 2, scene.scale.height * 2);
+    scare.add(vignette);
+
+    const horrorFace = scene.add.container(0, -10);
+    horrorFace.setScale(0.25);
+
+    const gfx = scene.add.graphics();
+    // Pointed angry ears
+    gfx.fillStyle(0x1e293b, 1);
+    gfx.lineStyle(5, 0x000000, 1);
+    gfx.fillTriangle(-64, -36, -54, -98, -20, -54);
+    gfx.strokeTriangle(-64, -36, -54, -98, -20, -54);
+    gfx.fillTriangle(64, -36, 54, -98, 20, -54);
+    gfx.strokeTriangle(64, -36, 54, -98, 20, -54);
+
+    // Shadowed skull-like raccoon head
+    gfx.fillStyle(0x334155, 1);
+    gfx.fillEllipse(0, -12, 136, 108);
+    gfx.strokeEllipse(0, -12, 136, 108);
+
+    // Deep pitch-black bandit mask
+    gfx.fillStyle(0x09060d, 1);
+    gfx.fillEllipse(-28, -20, 48, 34);
+    gfx.fillEllipse(28, -20, 48, 34);
+    gfx.fillRect(-20, -28, 40, 16);
+
+    // Glowing blood-red eyes + pinpoint white stare
+    gfx.fillStyle(0xff1e42, 1);
+    gfx.fillCircle(-28, -20, 14);
+    gfx.fillCircle(28, -20, 14);
+    gfx.fillStyle(0xffffff, 1);
+    gfx.fillCircle(-28, -20, 4);
+    gfx.fillCircle(28, -20, 4);
+
+    // Furrowed angry brow slash
+    gfx.lineStyle(6, 0x000000, 1);
+    gfx.lineBetween(-48, -38, -12, -26);
+    gfx.lineBetween(48, -38, 12, -26);
+
+    // Wide screaming mouth + jagged raccoon fangs
+    gfx.fillStyle(0x090005, 1);
+    gfx.lineStyle(4, 0xf43f5e, 1);
+    gfx.fillEllipse(0, 22, 62, 42);
+    gfx.strokeEllipse(0, 22, 62, 42);
+    gfx.fillStyle(0xf8fafc, 1);
+    for (let fx = -20; fx <= 20; fx += 10) {
+      gfx.fillTriangle(fx - 4, 4, fx + 4, 4, fx, 18);
+      gfx.fillTriangle(fx - 4, 40, fx + 4, 40, fx, 26);
     }
+
+    const warnText = scene.add
+      .text(0, 74, "DON'T POKE BENNY!!\n-100x BAD LUCK", {
+        fontFamily: 'Fredoka, sans-serif',
+        fontSize: '20px',
+        fontStyle: 'bold',
+        color: '#ff2e55',
+        stroke: '#000000',
+        strokeThickness: 6,
+        align: 'center',
+      })
+      .setOrigin(0.5);
+
+    horrorFace.add([gfx, warnText]);
+    scare.add(horrorFace);
+
+    // Snap-zoom right into camera
+    scene.tweens.add({
+      targets: horrorFace,
+      scale: 3.4,
+      duration: 85,
+      ease: 'Back.easeOut',
+    });
+
+    // Violent horror jitter
+    scene.tweens.add({
+      targets: horrorFace,
+      x: 16,
+      y: -18,
+      angle: 6,
+      duration: 42,
+      yoyo: true,
+      repeat: 16,
+    });
+
+    scene.time.delayedCall(920, () => {
+      if (!scare.scene) return;
+      scene.tweens.add({
+        targets: scare,
+        alpha: 0,
+        duration: 180,
+        onComplete: () => scare.destroy(),
+      });
+    });
+
+    this.setCurseState(true);
+    this.setMood('loss', "CURSED!! -100x BAD LUCK!!");
   }
 
   private setLuckAura(active: boolean): void {
@@ -261,6 +366,32 @@ export class RaccoonDealer extends Phaser.GameObjects.Container {
     }
   }
 
+  private setCurseState(active: boolean): void {
+    if (this.cursed !== active) {
+      this.cursed = active;
+      this.drawExpression(this.currentMood);
+    }
+    if (!this.curseAura || !this.scene) return;
+    this.curseAura.setVisible(active);
+    if (active && !this.curseTween) {
+      this.curseTween = this.scene.tweens.add({
+        targets: this.curseAura,
+        scaleX: 1.12,
+        scaleY: 1.12,
+        alpha: 0.55,
+        duration: 420,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+      });
+    } else if (!active && this.curseTween) {
+      this.curseTween.stop();
+      this.curseTween = null;
+      this.curseAura.setScale(1);
+      this.curseAura.setAlpha(1);
+    }
+  }
+
   private playTapReaction(tapCount: number): void {
     soundEngine.playReelTick(Math.min(3, Math.floor(tapCount / 5)));
     if (this.scene) {
@@ -272,15 +403,17 @@ export class RaccoonDealer extends Phaser.GameObjects.Container {
       });
       this.scene.tweens.add({
         targets: this.bodyGroup,
-        angle: tapCount % 2 === 0 ? 4 : -4,
-        duration: 75,
+        angle: tapCount % 2 === 0 ? 5 : -5,
+        duration: 70,
         yoyo: true,
       });
     }
-    if (tapCount === 10) {
-      this.showBubble('Hehe, that tickles! Keep going...!');
-    } else if (tapCount === 16) {
-      this.showBubble('Whoa, almost at 20!!');
+    if (tapCount === 8) {
+      this.showBubble('Hey... quit poking me.');
+    } else if (tapCount === 14) {
+      this.showBubble('SERIOUSLY! Hands off the mask!!');
+    } else if (tapCount === 18) {
+      this.showBubble("ONE MORE POKE AND YOU'RE CURSED!!");
     }
   }
 
@@ -298,8 +431,31 @@ export class RaccoonDealer extends Phaser.GameObjects.Container {
   }
 
   private drawExpression(mood: DealerMood): void {
+    this.currentMood = mood;
     this.eyesGfx.clear();
     this.mouthGfx.clear();
+
+    if (this.cursed && mood !== 'jackpot' && mood !== 'frenzy') {
+      // Glowing crimson cursed eyes + jagged scowl
+      this.eyesGfx.fillStyle(0xf43f5e, 1);
+      this.eyesGfx.lineStyle(2.5, INK, 1);
+      this.eyesGfx.fillCircle(-20, -30, 8);
+      this.eyesGfx.strokeCircle(-20, -30, 8);
+      this.eyesGfx.fillCircle(20, -30, 8);
+      this.eyesGfx.strokeCircle(20, -30, 8);
+      this.eyesGfx.fillStyle(0xffffff, 1);
+      this.eyesGfx.fillCircle(-19, -30, 2.5);
+      this.eyesGfx.fillCircle(21, -30, 2.5);
+      this.eyesGfx.lineStyle(3, INK, 1);
+      this.eyesGfx.lineBetween(-30, -39, -11, -34);
+      this.eyesGfx.lineBetween(30, -39, 11, -34);
+
+      this.mouthGfx.lineStyle(2.5, INK, 1);
+      this.mouthGfx.beginPath();
+      this.mouthGfx.arc(0, -2, 8, Math.PI + 0.25, -0.25, false);
+      this.mouthGfx.strokePath();
+      return;
+    }
 
     if (mood === 'win' || mood === 'jackpot' || mood === 'frenzy') {
       this.eyesGfx.fillStyle(0xfef08a, 1);
@@ -470,6 +626,7 @@ export class RaccoonDealer extends Phaser.GameObjects.Container {
     if (this.tailTween) this.tailTween.stop();
     if (this.idleTween) this.idleTween.stop();
     if (this.auraTween) this.auraTween.stop();
+    if (this.curseTween) this.curseTween.stop();
     if (this.hideBubbleTimer) this.hideBubbleTimer.remove(false);
     this.unsubscribeStore?.();
     this.unsubscribeStore = null;

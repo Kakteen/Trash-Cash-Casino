@@ -1,7 +1,7 @@
 import {
+  BENNY_CURSE_LIFT_COST,
+  BENNY_CURSE_MULTIPLIER,
   MAX_BAILOUTS_BEFORE_WIPE,
-  RACCOON_LUCK_DURATION_MS,
-  RACCOON_LUCK_MULTIPLIER,
   RACCOON_LUCK_TAP_TARGET,
   RACCOON_LUCK_TAP_WINDOW_MS,
   ZERO_CAP_BAILOUT,
@@ -10,6 +10,7 @@ import {
   getActiveLuckMultiplier,
   getActiveMultiplier,
   getCasinoTierForLevel,
+  isBennyCursed,
   isFrenzyActive,
   recordRoundOutcome,
   resolveZeroCapState,
@@ -40,6 +41,7 @@ type ToastListener = (toast: ToastNotification) => void;
 type DealerListener = (mood: DealerMood, line: string) => void;
 type AllInListener = (amount: number) => void;
 type WipeListener = (info: BankruptcyWipeInfo) => void;
+type JumpscareListener = () => void;
 
 class CasinoStore {
   private state: PlayerProgressState;
@@ -48,6 +50,7 @@ class CasinoStore {
   private dealerListeners = new Set<DealerListener>();
   private allInListeners = new Set<AllInListener>();
   private wipeListeners = new Set<WipeListener>();
+  private jumpscareListeners = new Set<JumpscareListener>();
   private toastCounter = 0;
   private wipeCounter = 0;
   private lastAllInAt = 0;
@@ -165,6 +168,13 @@ class CasinoStore {
     this.wipeListeners.add(listener);
     return () => {
       this.wipeListeners.delete(listener);
+    };
+  }
+
+  public subscribeJumpscare(listener: JumpscareListener): () => void {
+    this.jumpscareListeners.add(listener);
+    return () => {
+      this.jumpscareListeners.delete(listener);
     };
   }
 
@@ -411,24 +421,54 @@ class CasinoStore {
       this.raccoonTapCount = 0;
       this.state = {
         ...this.state,
-        luckBoostEndsAt: nowMs + RACCOON_LUCK_DURATION_MS,
-        luckMultiplierOverride: 1,
+        luckBoostEndsAt: 0,
+        luckMultiplierOverride: BENNY_CURSE_MULTIPLIER,
       };
       this.notify();
-      soundEngine.playFrenzyStart();
+      soundEngine.playJumpscare();
+      for (const listener of this.jumpscareListeners) {
+        listener();
+      }
       this.setDealerMood(
-        'jackpot',
-        `${RACCOON_LUCK_MULTIPLIER}X RACCOON LUCK! My paws are golden for 90 seconds!`,
+        'loss',
+        "DON'T POKE THE RACCOON!! -100x BAD LUCK CURSE ACTIVE!!",
       );
       this.emitToast(
-        `${RACCOON_LUCK_MULTIPLIER}x Raccoon Luck Unlocked!`,
-        'Odds boosted 10x for 90 seconds from petting Bandit Benny!',
-        'gold',
+        "BENNY'S CURSE! (-100x Bad Luck)",
+        `You angered Bandit Benny! All game odds are cursed (-100x). Bribe ${BENNY_CURSE_LIFT_COST} Caps in HUD/Stats to lift it!`,
+        'pink',
       );
       return { tapCount: RACCOON_LUCK_TAP_TARGET, triggered: true };
     }
 
     return { tapCount: this.raccoonTapCount, triggered: false };
+  }
+
+  public liftCurse(): boolean {
+    soundEngine.unlock();
+    if (!isBennyCursed(this.state)) return false;
+    if (this.state.caps < BENNY_CURSE_LIFT_COST) {
+      this.emitToast(
+        'Not Enough Caps',
+        `Benny demands ${BENNY_CURSE_LIFT_COST} Bottle Caps to lift the Bad Luck curse!`,
+        'amber',
+      );
+      return false;
+    }
+    this.state = {
+      ...this.state,
+      caps: this.state.caps - BENNY_CURSE_LIFT_COST,
+      luckMultiplierOverride: 1,
+    };
+    this.notify();
+    soundEngine.playWin('small');
+    this.emitToast(
+      'Curse Lifted!',
+      `Paid ${BENNY_CURSE_LIFT_COST} Caps to calm Bandit Benny. Odds are back to normal!`,
+      'green',
+    );
+    this.setDealerMood('idle', 'Hmph. Alright, curse lifted — keep your paws to yourself!');
+    return true;
   }
 
   public resetProgress(): void {
